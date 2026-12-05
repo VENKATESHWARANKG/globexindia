@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a111c">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/styles.css">
+  <link rel="stylesheet" href="../../css/trucker.css">
+  <title>Dashboard | GlobeExpress Truck Captain</title>
+</head>
+<body class="tk-app tk-wait">
+  <header class="tk-header">
+    <div class="container">
+      <a class="brand" href="../../" aria-label="GlobeExpress home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M3 16h26M16 3c4.5 4 4.500 22 0 26M16 3c-4.500 4-4.500 22 0 26" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <span class="brand-name">Globe<span>Express</span></span>
+      </a>
+      <div class="tk-user">
+        <span id="user-mobile"></span>
+        <button type="button" class="tk-link" id="sign-out">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="tk-shell">
+    <nav class="tk-side" id="side" aria-label="Dashboard sections">
+      <a href="#overview" data-view="overview">Dashboard</a>
+      <a href="#goods" data-view="goods">Active goods <b class="tk-count" id="count-goods"></b></a>
+      <a href="#profile" data-view="profile">Profile</a>
+      <a href="#history" data-view="history">History</a>
+      <a href="#expenses" data-view="expenses">Expense logger</a>
+      <a href="#documents" data-view="documents">Documents</a>
+    </nav>
+
+    <main class="tk-dash">
+      <!-- Dashboard -->
+      <section class="tk-view" id="view-overview" aria-labelledby="hello">
+        <div class="tk-hello">
+          <h1 id="hello">Welcome</h1>
+          <p id="hello-sub"></p>
+        </div>
+
+        <div class="tk-banner" id="kyc-banner">
+          <div><strong id="kyc-title"></strong><span id="kyc-text"></span></div>
+          <a class="btn btn-dark" id="kyc-link" href="#documents">Add documents</a>
+        </div>
+
+        <div class="tk-stats">
+          <div class="tk-stat"><b id="stat-trucks">0</b><span>Trucks</span></div>
+          <div class="tk-stat"><b id="stat-active">0</b><span>Active trips</span></div>
+          <div class="tk-stat"><b id="stat-done">0</b><span>Delivered</span></div>
+          <div class="tk-stat"><b id="stat-km">0</b><span>Total km driven</span></div>
+          <div class="tk-stat"><b id="stat-earn">0</b><span>Earnings</span></div>
+        </div>
+
+        <div class="tk-panel">
+          <div class="tk-panel-head">
+            <h2>Active trips</h2>
+            <a class="btn btn-ghost-dark" href="#goods">Find goods</a>
+          </div>
+          <div id="active-trips"></div>
+        </div>
+
+        <div class="tk-panel">
+          <div class="tk-panel-head">
+            <h2>My trucks</h2>
+            <button class="btn btn-dark" type="button" id="add-toggle" aria-expanded="false" aria-controls="add-form">Add a truck</button>
+          </div>
+          <div class="tk-trucks" id="trucks"></div>
+          <form class="tk-add" id="add-form" novalidate hidden>
+            <div class="tk-grid">
+            <div class="tk-field">
+              <label for="vehicle_number">Vehicle number</label>
+              <input id="vehicle_number" name="vehicle_number" type="text" autocapitalize="characters" autocomplete="off" maxlength="16" placeholder="TN-09-AB-1234" required>
+            </div>
+            <div class="tk-field">
+              <label for="vehicle_type">Vehicle type</label>
+              <select id="vehicle_type" name="vehicle_type" required>
+                <option value="TRUCK">Truck</option>
+                <option value="TRAILER">Tractor-trailer</option>
+                <option value="CONTAINER">Container carrier</option>
+                <option value="MINI_TRUCK">Mini truck</option>
+                <option value="TEMPO">Tempo</option>
+                <option value="VAN">Van</option>
+              </select>
+            </div>
+            <div class="tk-field">
+              <label for="make_model">Make and model <span class="optional">optional</span></label>
+              <input id="make_model" name="make_model" type="text" maxlength="100" placeholder="e.g. Scania R500">
+            </div>
+            <div class="tk-field">
+              <label for="capacity_t">Load capacity (tonnes) <span class="optional">optional</span></label>
+              <input id="capacity_t" name="capacity_t" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" placeholder="e.g. 25">
+            </div>
+        </div>
+            <div class="tk-actions" style="margin-top:16px">
+              <button class="btn btn-accent" type="submit" id="add-submit">Save truck</button>
+              <p class="tk-msg" id="add-msg" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Active goods -->
+      <section class="tk-view" id="view-goods" aria-labelledby="goods-title" hidden>
+        <div class="tk-hello">
+          <h1 id="goods-title">Active goods</h1>
+          <p>Trips booked by customers that still need a truck. Filter by route and accept one for your truck.</p>
+        </div>
+        <div class="tk-panel">
+          <div class="tk-filters">
+            <div class="tk-field">
+              <label for="f-from">From</label>
+              <select id="f-from"></select>
+            </div>
+            <div class="tk-field">
+              <label for="f-to">To</label>
+              <select id="f-to"></select>
+            </div>
+            <div class="tk-field">
+              <label for="f-truck">Accept with truck</label>
+              <select id="f-truck"></select>
+            </div>
+            <button class="btn btn-ghost-dark" type="button" id="f-clear">Clear filters</button>
+          </div>
+          <p class="tk-msg" id="goods-msg" role="status" aria-live="polite"></p>
+          <div class="tk-loads" id="loads"></div>
+          <p class="tk-note">These are the bookings on the company Trips page that have no truck yet. Kept in this browser only for now.</p>
+        </div>
+      </section>
+
+      <!-- Profile -->
+      <section class="tk-view" id="view-profile" aria-labelledby="profile-title" hidden>
+        <div class="tk-hello">
+          <h1 id="profile-title">Profile</h1>
+          <p>Your contact and business details.</p>
+        </div>
+        <form class="tk-panel" id="profile-form" novalidate>
+          <div class="tk-grid">
+            <div class="tk-field">
+              <label for="p-mobile">Mobile number</label>
+              <input id="p-mobile" type="text" readonly>
+              <span class="hint">Your login number. It cannot be changed here.</span>
+            </div>
+            <div class="tk-field">
+              <label for="p-owner">Your full name</label>
+              <input id="p-owner" name="owner_name" type="text" autocomplete="name" maxlength="100" required>
+            </div>
+            <div class="tk-field">
+              <label for="p-business">Transport / business name <span class="optional">optional</span></label>
+              <input id="p-business" name="business_name" type="text" autocomplete="organization" maxlength="150">
+            </div>
+            <div class="tk-field">
+              <label for="p-gst">GSTIN <span class="optional">optional</span></label>
+              <input id="p-gst" name="tax_number" type="text" autocapitalize="characters" autocomplete="off" maxlength="15">
+            </div>
+            <div class="tk-field wide">
+              <label for="p-address">City and address</label>
+              <input id="p-address" name="address" type="text" autocomplete="street-address" maxlength="250" required>
+            </div>
+          </div>
+          <div class="tk-actions" style="margin-top:18px">
+            <button class="btn btn-accent" type="submit">Save changes</button>
+            <p class="tk-msg" id="profile-msg" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </section>
+
+      <!-- History -->
+      <section class="tk-view" id="view-history" aria-labelledby="history-title" hidden>
+        <div class="tk-hello">
+          <h1 id="history-title">Delivery history</h1>
+          <p id="history-sub"></p>
+        </div>
+        <div class="tk-panel"><div id="history"></div></div>
+      </section>
+
+      <!-- Expenses -->
+      <section class="tk-view" id="view-expenses" aria-labelledby="expenses-title" hidden>
+        <div class="tk-hello">
+          <h1 id="expenses-title">Expense logger</h1>
+          <p>Record what you spend on each truck: fuel, tolls, weighbridge, repairs, rent and more.</p>
+        </div>
+        <form class="tk-panel" id="expense-form" novalidate>
+          <div class="tk-grid tk-grid-3">
+            <div class="tk-field">
+              <label for="e-date">Date</label>
+              <input id="e-date" name="spent_on" type="date" required>
+            </div>
+            <div class="tk-field">
+              <label for="e-cat">Category</label>
+              <select id="e-cat" name="category"></select>
+            </div>
+            <div class="tk-field">
+              <label for="e-truck">Truck</label>
+              <select id="e-truck" name="vehicle_number"></select>
+            </div>
+            <div class="tk-field">
+              <label for="e-amount">Amount (Rs.)</label>
+              <input id="e-amount" name="amount" type="number" inputmode="decimal" min="1" step="0.01" required>
+            </div>
+            <div class="tk-field">
+              <label for="e-odo">Odometer (km) <span class="optional">optional</span></label>
+              <input id="e-odo" name="odometer_km" type="number" inputmode="numeric" min="0" step="1">
+            </div>
+            <div class="tk-field">
+              <label for="e-note">Note <span class="optional">optional</span></label>
+              <input id="e-note" name="note" type="text" maxlength="120" placeholder="e.g. HP pump, Krishnagiri">
+            </div>
+          </div>
+          <div class="tk-actions" style="margin-top:18px">
+            <button class="btn btn-accent" type="submit">Add expense</button>
+            <p class="tk-msg" id="expense-msg" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+        <div class="tk-panel">
+          <div class="tk-panel-head">
+            <h2>Expenses</h2>
+            <div class="tk-field tk-inline">
+              <label for="e-filter">Show</label>
+              <select id="e-filter"></select>
+            </div>
+          </div>
+          <div class="tk-chips" id="expense-totals"></div>
+          <div id="expenses"></div>
+        </div>
+      </section>
+
+      <!-- Documents -->
+      <section class="tk-view" id="view-documents" aria-labelledby="documents-title" hidden>
+        <div class="tk-hello">
+          <h1 id="documents-title">Documents</h1>
+          <p>Keep your licence and each truck's papers up to date. We flag anything expiring within 30 days.</p>
+        </div>
+        <form class="tk-panel" id="doc-form" novalidate>
+          <div class="tk-grid tk-grid-3">
+            <div class="tk-field">
+              <label for="d-type">Document</label>
+              <select id="d-type" name="doc_type"></select>
+            </div>
+            <div class="tk-field">
+              <label for="d-truck">Truck</label>
+              <select id="d-truck" name="vehicle_number"></select>
+            </div>
+            <div class="tk-field">
+              <label for="d-number">Document number</label>
+              <input id="d-number" name="doc_number" type="text" autocapitalize="characters" maxlength="60" required>
+            </div>
+            <div class="tk-field">
+              <label for="d-expiry">Expiry date</label>
+              <input id="d-expiry" name="expiry_date" type="date" required>
+            </div>
+            <div class="tk-field wide-2">
+              <label for="d-file">Scanned copy <span class="optional">optional</span></label>
+              <input id="d-file" name="doc_file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+              <span class="hint">PDF, JPG or PNG up to 5 MB. Only the file name is kept for now; the file is not uploaded yet.</span>
+            </div>
+          </div>
+          <div class="tk-actions" style="margin-top:18px">
+            <button class="btn btn-accent" type="submit">Add document</button>
+            <p class="tk-msg" id="doc-msg" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+        <div class="tk-panel"><div id="documents"></div></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="../../js/trucker-dashboard.js"></script>
+</body>
+</html>

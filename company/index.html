@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a111c">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/trucker.css">
+  <link rel="stylesheet" href="../css/company.css">
+  <title>Company login | GlobeExpress</title>
+</head>
+<body class="tk-body tk-wait">
+  <div class="tk-bg" aria-hidden="true">
+    <div class="tk-slide is-active" style="background-image:url('https://images.unsplash.com/photo-1651928977880-ffb2d963b6b4?auto=format&fit=crop&w=2000&q=70')"></div>
+  </div>
+  <div class="tk-shade" aria-hidden="true" style="background:rgba(10,17,28,.72)"></div>
+
+  <header class="tk-header">
+    <div class="container">
+      <a class="brand" href="../" aria-label="GlobeExpress home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M3 16h26M16 3c4.5 4 4.500 22 0 26M16 3c-4.500 4-4.500 22 0 26" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <span class="brand-name">Globe<span>Express</span></span>
+      </a>
+      <a class="tk-back" href="../">&larr; Back to main site</a>
+    </div>
+  </header>
+
+  <main class="container co-login">
+    <form class="tk-card" id="login-form" novalidate aria-labelledby="login-title">
+      <h2 id="login-title">Company login</h2>
+      <p class="tk-lead" style="margin-bottom:18px">For GlobeExpress staff. Sign in to manage trips, fleet and customers.</p>
+      <div class="tk-field">
+        <label for="email">Work email</label>
+        <input id="email" name="email" type="email" autocomplete="username" maxlength="150" required>
+      </div>
+      <div class="tk-field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="72" required>
+      </div>
+      <p class="tk-msg" id="login-msg" role="status" aria-live="polite"></p>
+      <button class="btn btn-accent btn-block" type="submit" style="min-height:50px">Sign in</button>
+      <div class="co-hint">
+        <b>Sample users (any password of 8 or more characters)</b>
+        <code>admin@globeexpress.example</code>
+        <code>trips@globeexpress.example</code>
+        <code>captains@globeexpress.example</code>
+        <code>fleet@globeexpress.example</code>
+      </div>
+      <p class="tk-alt">Truck owner or driver? <a href="../trucker/login/">Truck Captain login</a></p>
+    </form>
+  </main>
+
+  <script type="module" src="../js/company-login.js"></script>
+</body>
+</html>

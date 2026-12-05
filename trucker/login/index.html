@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a111c">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/styles.css">
+  <link rel="stylesheet" href="../../css/trucker.css">
+  <title>Truck Captain login | GlobeExpress</title>
+  <meta name="description" content="Truck owners and drivers: sign in to GlobeExpress with your mobile number.">
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link rel="preload" as="image" href="https://images.unsplash.com/photo-1786627367683-3cc8e2b57c22?auto=format&fit=crop&w=2000&q=70">
+</head>
+<body class="tk-body tk-wait">
+  <div class="tk-bg" aria-hidden="true">
+    <div class="tk-slide is-active" data-brand="benz" style="background-image:url('https://images.unsplash.com/photo-1786627367683-3cc8e2b57c22?auto=format&fit=crop&w=2000&q=70')"></div>
+    <div class="tk-slide" data-brand="scania" data-bg="https://images.unsplash.com/photo-1643521935147-d4dca67b99da?auto=format&fit=crop&w=2000&q=70"></div>
+    <div class="tk-slide" data-brand="volvo" data-bg="https://images.unsplash.com/photo-1592838064575-70ed626d3a0e?auto=format&fit=crop&w=2000&q=70"></div>
+  </div>
+  <div class="tk-shade" aria-hidden="true"></div>
+
+  <header class="tk-header">
+    <div class="container">
+      <a class="brand" href="../../" aria-label="GlobeExpress home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M3 16h26M16 3c4.5 4 4.500 22 0 26M16 3c-4.500 4-4.500 22 0 26" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <span class="brand-name">Globe<span>Express</span></span>
+      </a>
+      <a class="tk-back" href="../../">&larr; Back to main site</a>
+    </div>
+  </header>
+
+  <main class="container tk-main">
+    <div class="tk-copy">
+      <p class="eyebrow">Truck Captain</p>
+      <h1>Drive with GlobeExpress.</h1>
+      <p>Own or drive a truck? Sign in with your mobile number to pick up loads, track your consignments and get paid on time.</p>
+      <div class="tk-brands" aria-hidden="true">
+        <span class="is-active" data-brand="benz">Mercedes-Benz</span>
+        <span data-brand="scania">Scania</span>
+        <span data-brand="volvo">Volvo</span>
+      </div>
+    </div>
+
+    <section class="tk-card" aria-labelledby="login-title">
+      <h2 id="login-title">Captain login</h2>
+
+      <form class="tk-form" id="login-form" novalidate>
+        <p class="tk-lead">Enter your mobile number to continue.</p>
+        <div>
+          <label for="mobile">Mobile number</label>
+          <div class="tk-phone" id="phone-box">
+            <span>+91</span>
+            <input id="mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel-national"
+                   placeholder="98765 43210" maxlength="11" aria-describedby="login-msg" required>
+          </div>
+        </div>
+        <p class="tk-msg" id="login-msg" role="status" aria-live="polite"></p>
+        <button class="btn btn-accent btn-block" type="submit" id="login-submit">Continue</button>
+        <p class="tk-alt">New captain? Use the same form. We will ask for your truck details next.</p>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="../../js/trucker-login.js"></script>
+</body>
+</html>

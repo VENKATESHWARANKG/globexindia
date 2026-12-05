@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a111c">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/styles.css">
+  <link rel="stylesheet" href="../../css/trucker.css">
+  <link rel="stylesheet" href="../../css/customer.css">
+  <title>My bookings | GlobeExpress</title>
+</head>
+<body class="tk-app tk-wait">
+  <header class="tk-header">
+    <div class="container">
+      <a class="brand" href="../../" aria-label="GlobeExpress home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M3 16h26M16 3c4.5 4 4.5 22 0 26M16 3c-4.5 4-4.5 22 0 26" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <span class="brand-name">Globe<span>Express</span></span>
+      </a>
+      <div class="tk-user">
+        <span id="user-mobile"></span>
+        <button type="button" class="tk-link" id="sign-out">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="tk-shell">
+    <nav class="tk-side" id="side" aria-label="Customer sections">
+      <a href="#bookings" data-view="bookings">My bookings <b class="tk-count" id="count-open"></b></a>
+      <a href="#book" data-view="book">Book a trip</a>
+      <a href="#details" data-view="details">Company details</a>
+    </nav>
+
+    <main class="tk-dash">
+      <!-- My bookings -->
+      <section class="tk-view" id="view-bookings" aria-labelledby="hello" hidden>
+        <div class="tk-hello">
+          <h1 id="hello">My bookings</h1>
+          <p id="hello-sub"></p>
+        </div>
+        <div class="tk-stats cu-stats">
+          <div class="tk-stat"><b id="stat-all">0</b><span>Bookings</span></div>
+          <div class="tk-stat"><b id="stat-waiting">0</b><span>Waiting for a truck</span></div>
+          <div class="tk-stat"><b id="stat-moving">0</b><span>On the way</span></div>
+          <div class="tk-stat"><b id="stat-done">0</b><span>Delivered</span></div>
+        </div>
+        <div class="tk-panel">
+          <div class="tk-panel-head">
+            <h2>Trips</h2>
+            <a class="btn btn-accent" href="#book">Book a trip</a>
+          </div>
+          <p class="tk-msg" id="bookings-msg" role="status" aria-live="polite"></p>
+          <div id="bookings"></div>
+        </div>
+      </section>
+
+      <!-- Book a trip -->
+      <section class="tk-view" id="view-book" aria-labelledby="book-title" hidden>
+        <div class="tk-hello">
+          <h1 id="book-title">Book a trip</h1>
+          <p>Tell us what needs to move. Our trip desk assigns a truck and confirms the rate.</p>
+        </div>
+        <form class="tk-panel" id="book-form" novalidate>
+          <div class="tk-grid">
+            <div class="tk-field">
+              <label for="from_city">Pickup city</label>
+              <input id="from_city" name="from_city" type="text" maxlength="100" placeholder="e.g. Chennai" required>
+            </div>
+            <div class="tk-field">
+              <label for="to_city">Delivery city</label>
+              <input id="to_city" name="to_city" type="text" maxlength="100" placeholder="e.g. Pune" required>
+            </div>
+            <div class="tk-field">
+              <label for="from_line">Pickup address</label>
+              <input id="from_line" name="from_line" type="text" maxlength="200" placeholder="Building, street, area" required>
+            </div>
+            <div class="tk-field">
+              <label for="to_line">Delivery address</label>
+              <input id="to_line" name="to_line" type="text" maxlength="200" placeholder="Building, street, area" required>
+            </div>
+            <div class="tk-field">
+              <label for="goods">Goods to move</label>
+              <input id="goods" name="goods" type="text" maxlength="150" placeholder="e.g. Steel coils, 12 pallets" required>
+            </div>
+            <div class="tk-field">
+              <label for="weight_t">Weight (tonnes)</label>
+              <input id="weight_t" name="weight_t" type="number" inputmode="decimal" min="0.1" max="1000" step="0.1" placeholder="e.g. 18" required>
+            </div>
+            <div class="tk-field">
+              <label for="vehicle_type">Truck needed</label>
+              <select id="vehicle_type" name="vehicle_type"></select>
+            </div>
+            <div class="tk-field">
+              <label for="pickup_date">Pickup date</label>
+              <input id="pickup_date" name="pickup_date" type="date" required>
+            </div>
+            <div class="tk-field wide">
+              <label for="remarks">Notes for the trip desk <span class="optional">optional</span></label>
+              <input id="remarks" name="remarks" type="text" maxlength="300" placeholder="e.g. Loading only after 6 pm, crane needed at delivery">
+            </div>
+          </div>
+          <div class="tk-actions" style="margin-top:18px">
+            <button class="btn btn-accent" type="submit">Book this trip</button>
+            <p class="tk-msg" id="book-msg" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </section>
+
+      <!-- Company details -->
+      <section class="tk-view" id="view-details" aria-labelledby="details-title" hidden>
+        <div class="tk-hello">
+          <h1 id="details-title">Company details</h1>
+          <p id="details-sub">Who we are moving goods for.</p>
+        </div>
+        <ol class="cu-steps" id="first-steps" hidden>
+          <li class="is-now"><b>1</b><span>Your company details</span></li>
+          <li><b>2</b><span>Book your first trip</span></li>
+          <li><b>3</b><span>Track it to delivery</span></li>
+        </ol>
+        <form class="tk-panel" id="details-form" novalidate>
+          <div class="tk-grid">
+            <div class="tk-field">
+              <label for="d-mobile">Mobile number</label>
+              <input id="d-mobile" type="text" readonly>
+              <span class="hint">Your login number. It cannot be changed here.</span>
+            </div>
+            <div class="tk-field">
+              <label for="party_name">Company name</label>
+              <input id="party_name" name="party_name" type="text" autocomplete="organization" maxlength="200" required>
+            </div>
+            <div class="tk-field">
+              <label for="contact_person">Contact person</label>
+              <input id="contact_person" name="contact_person" type="text" autocomplete="name" maxlength="150" required>
+            </div>
+            <div class="tk-field">
+              <label for="city">City</label>
+              <input id="city" name="city" type="text" autocomplete="address-level2" maxlength="100" required>
+            </div>
+            <div class="tk-field">
+              <label for="email">Email <span class="optional">optional</span></label>
+              <input id="email" name="email" type="email" autocomplete="email" maxlength="150">
+            </div>
+            <div class="tk-field">
+              <label for="tax_number">GSTIN <span class="optional">optional</span></label>
+              <input id="tax_number" name="tax_number" type="text" autocapitalize="characters" autocomplete="off" maxlength="15" placeholder="15 characters">
+            </div>
+          </div>
+          <div class="tk-actions" style="margin-top:18px">
+            <button class="btn btn-accent" type="submit" id="details-submit">Save details</button>
+            <p class="tk-msg" id="details-msg" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="../../js/customer-dashboard.js"></script>
+</body>
+</html>

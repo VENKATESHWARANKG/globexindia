@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a111c">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/styles.css">
+  <link rel="stylesheet" href="../../css/trucker.css">
+  <title>Register your truck | GlobeExpress Truck Captain</title>
+</head>
+<body class="tk-body tk-wait">
+  <div class="tk-bg" aria-hidden="true">
+    <div class="tk-slide is-active" style="background-image:url('https://images.unsplash.com/photo-1592838064575-70ed626d3a0e?auto=format&fit=crop&w=2000&q=70')"></div>
+  </div>
+  <div class="tk-shade" aria-hidden="true" style="background:rgba(10,17,28,.78)"></div>
+
+  <header class="tk-header">
+    <div class="container">
+      <a class="brand" href="../../" aria-label="GlobeExpress home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M3 16h26M16 3c4.5 4 4.500 22 0 26M16 3c-4.500 4-4.500 22 0 26" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <span class="brand-name">Globe<span>Express</span></span>
+      </a>
+      <button type="button" class="tk-back tk-link" id="sign-out">Sign out</button>
+    </div>
+  </header>
+
+  <main class="container tk-reg">
+    <div class="tk-reg-head">
+      <p class="eyebrow">Truck Captain registration</p>
+      <h1>Tell us about you and your truck.</h1>
+      <p>Signed in as <strong id="reg-mobile"></strong>. This takes about a minute.</p>
+    </div>
+
+    <form class="tk-card" id="reg-form" novalidate>
+      <fieldset class="tk-fieldset">
+        <legend>About you</legend>
+        <div class="tk-grid">
+          <div class="tk-field">
+            <label for="owner_name">Your full name</label>
+            <input id="owner_name" name="owner_name" type="text" autocomplete="name" maxlength="100" required>
+          </div>
+          <div class="tk-field">
+            <label for="business_name">Transport / business name <span class="optional">optional</span></label>
+            <input id="business_name" name="business_name" type="text" autocomplete="organization" maxlength="150">
+          </div>
+          <div class="tk-field wide">
+            <label for="address">City and address</label>
+            <input id="address" name="address" type="text" autocomplete="street-address" maxlength="250" placeholder="e.g. Omalur Road, Salem" required>
+          </div>
+          <div class="tk-field wide">
+            <label for="tax_number">GSTIN <span class="optional">optional</span></label>
+            <input id="tax_number" name="tax_number" type="text" autocapitalize="characters" autocomplete="off" maxlength="15" placeholder="15 characters">
+            <span class="hint">Leave blank if you do not have one.</span>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="tk-fieldset">
+        <legend>Your first truck</legend>
+        <div class="tk-grid">
+            <div class="tk-field">
+              <label for="vehicle_number">Vehicle number</label>
+              <input id="vehicle_number" name="vehicle_number" type="text" autocapitalize="characters" autocomplete="off" maxlength="16" placeholder="TN-09-AB-1234" required>
+            </div>
+            <div class="tk-field">
+              <label for="vehicle_type">Vehicle type</label>
+              <select id="vehicle_type" name="vehicle_type" required>
+                <option value="TRUCK">Truck</option>
+                <option value="TRAILER">Tractor-trailer</option>
+                <option value="CONTAINER">Container carrier</option>
+                <option value="MINI_TRUCK">Mini truck</option>
+                <option value="TEMPO">Tempo</option>
+                <option value="VAN">Van</option>
+              </select>
+            </div>
+            <div class="tk-field">
+              <label for="make_model">Make and model <span class="optional">optional</span></label>
+              <input id="make_model" name="make_model" type="text" maxlength="100" placeholder="e.g. Scania R500">
+            </div>
+            <div class="tk-field">
+              <label for="capacity_t">Load capacity (tonnes) <span class="optional">optional</span></label>
+              <input id="capacity_t" name="capacity_t" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" placeholder="e.g. 25">
+            </div>
+        </div>
+      </fieldset>
+
+      <div class="tk-actions">
+        <button class="btn btn-accent" type="submit" id="reg-submit">Complete registration</button>
+        <p class="tk-msg" id="reg-msg" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+  </main>
+
+  <script type="module" src="../../js/trucker-register.js"></script>
+</body>
+</html>

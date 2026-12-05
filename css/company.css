@@ -1,0 +1,48 @@
+/* Company portal. Loaded after styles.css and trucker.css, whose layout it reuses. */
+.co-side h2 { font: 600 .72rem/1 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: #8793a3; margin: 18px 14px 6px; }
+.co-side h2:first-of-type { margin-top: 10px; }
+.co-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+.co-stats .tk-stat { text-decoration: none; color: inherit; transition: border-color .2s, box-shadow .2s; }
+.co-stats a.tk-stat:hover { border-color: var(--accent); box-shadow: 0 6px 18px rgba(10,17,28,.08); }
+.co-stats .tk-stat.is-alert b { color: var(--err); }
+.co-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; }
+.co-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.co-tools input[type="search"] { height: 40px; width: 240px; max-width: 100%; padding: 0 12px; border: 1px solid #cfd6df; border-radius: 10px; font: 400 .93rem var(--font-body); }
+.co-tools input[type="search"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,122,26,.22); }
+.co-tools .btn { min-height: 40px; padding: 0 18px; font-size: .9rem; }
+.co-count { font-size: .86rem; color: var(--muted); }
+.co-form h2 { font-size: 1.5rem; text-transform: uppercase; margin-bottom: 16px; }
+.co-form .tk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.co-form textarea { width: 100%; min-height: 76px; margin-top: 6px; padding: 10px 12px; border: 1px solid #cfd6df; border-radius: 10px; font: 400 1rem var(--font-body); color: var(--text); resize: vertical; }
+.co-form textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,122,26,.22); }
+.tk-field.has-error textarea { border-color: var(--err); }
+.co-check { flex-direction: row; align-items: center; gap: 10px; padding-top: 26px; }
+.co-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent-dark); }
+.co-check label { font-size: .93rem; font-weight: 500; }
+.co-actions { display: flex; gap: 14px; justify-content: flex-end; }
+.co-foot { margin-top: auto; padding: 16px 14px 0; font-size: .78rem; color: #8793a3; }
+.co-foot .tk-link { font-size: .78rem; }
+.co-login { position: relative; z-index: 1; min-height: calc(100svh - var(--header-h)); display: grid; place-items: center; padding: 24px 0 72px; }
+.co-login .tk-card { width: min(420px, 100%); }
+.co-login .tk-field { margin-bottom: 14px; }
+
+@media (max-width: 1100px) { .co-form .tk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) {
+  .co-side h2, .co-foot { display: none; }
+  .co-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .co-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .co-form .tk-grid { grid-template-columns: minmax(0, 1fr); }
+  .co-check { padding-top: 4px; }
+  .co-tools input[type="search"] { width: 100%; }
+}
+.co-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 18px; margin-top: 8px; padding: 14px; border: 1px solid #cfd6df; border-radius: 10px; }
+.co-pages span { display: flex; align-items: center; gap: 8px; }
+.co-pages input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent-dark); }
+.co-pages label { font-size: .9rem; font-weight: 400; color: var(--text); }
+.co-pages input:disabled + label { color: var(--muted); }
+.co-row-btn { margin-right: 14px; }
+.co-hint { margin: 16px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--tint); font-size: .8rem; color: var(--muted); }
+.co-hint b { display: block; color: var(--text); font-weight: 600; margin-bottom: 4px; }
+.co-hint code { display: block; font-size: .8rem; }
