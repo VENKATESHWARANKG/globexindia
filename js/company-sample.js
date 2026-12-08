@@ -79,6 +79,7 @@ export const sampleData = () => ({
     { user_id: 1, full_name: "Admin", username: "admin", email: "admin@globeexpress.example", mobile_number: null, employee_id: null, default_branch_id: 1, role: "ADMIN", pages: [], is_active: true },
     { user_id: 2, full_name: "R. Suresh", username: "suresh", email: "trips@globeexpress.example", mobile_number: "9840100001", employee_id: 1, default_branch_id: 1, role: "TRIP_MANAGER", pages: ["quote_request", "shipment", "shipment_event", "party", "party_address"], is_active: true },
     { user_id: 3, full_name: "A. Selvam", username: "selvam", email: "captains@globeexpress.example", mobile_number: "9840100006", employee_id: 4, default_branch_id: 1, role: "CAPTAIN_MANAGER", pages: ["driver", "vehicle", "vehicle_document", "employee"], is_active: true },
+    { user_id: 5, full_name: "M. Lakshmi", username: "lakshmi", email: "accounts@globeexpress.example", mobile_number: "9840100007", employee_id: null, default_branch_id: 1, role: "ACCOUNTANT", pages: ["fin_overview", "sales_order", "sales_invoice", "payment_receipt", "receivables", "payment_voucher", "ledger", "party", "party_address"], is_active: true },
     { user_id: 4, full_name: "K. Priya", username: "priya", email: "fleet@globeexpress.example", mobile_number: "9840100004", employee_id: 2, default_branch_id: 2, role: "FLEET_MANAGER", pages: ["transporter", "vehicle", "vehicle_document", "driver"], is_active: true },
   ],
 });

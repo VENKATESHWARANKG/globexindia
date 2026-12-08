@@ -1,10 +1,17 @@
 // Storage for the company portal.
 //
-// There is no backend yet: rows are kept in this browser's localStorage, seeded
-// once with sample rows. Nothing is sent anywhere. To connect a real database
-// later, replace the functions exported here; the pages only call these.
-import { TABLES, ROLES } from "./company-schema.js";
+// Two backends behind the same functions:
+//   * Supabase, for the company portal once js/supabase-config.js is filled in.
+//     Rows are read into memory when a page opens (db.ready()) and every change
+//     is written to Supabase first, then to that copy. Writes return promises.
+//   * This browser's localStorage, seeded with sample rows. Used before Supabase
+//     is set up, and by the customer and truck-captain portals. Writes are
+//     immediate (callers may still await them).
+import { TABLES, ROLES, FINANCE_PAGES } from "./company-schema.js";
 import { sampleData } from "./company-sample.js";
+import { ONLINE, client, run, allRows } from "./supabase-client.js";
+
+export { ONLINE };
 
 // One shared record set for the company, customer and trucker portals.
 const KEY = "globeexpress-data-v2";
@@ -12,7 +19,7 @@ const KEY = "globeexpress-data-v2";
 function load() {
   try {
     const state = JSON.parse(localStorage.getItem(KEY));
-    if (state?.data) return state;
+    if (state?.data) return addNewSampleUsers(state);
   } catch {
     /* fall through to a fresh copy */
   }
@@ -26,19 +33,82 @@ function load() {
 }
 const save = (state) => localStorage.setItem(KEY, JSON.stringify(state));
 
+/**
+ * Sample data saved in this browser before a sample user was added (such as the
+ * accountant) would not have that user. Adds any missing sample user by email,
+ * leaving everything else as it is.
+ */
+function addNewSampleUsers(state) {
+  const have = new Set(state.data.app_user.map((u) => u.email));
+  const missing = sampleData().app_user.filter((u) => !have.has(u.email));
+  if (!missing.length) return state;
+  for (const user of missing) {
+    const id = (state.seq.app_user = Math.max(state.seq.app_user ?? 0, ...state.data.app_user.map((u) => u.user_id)) + 1);
+    state.data.app_user.push({ ...user, user_id: id });
+  }
+  save(state);
+  return state;
+}
+
+// ------------------------------------------------------------ Supabase copy
+
+/** Rows loaded from Supabase, by table, and the signed-in app_user. */
+const remote = { data: null, user: null, loading: null };
+
+// Date-times are shown and edited as local "YYYY-MM-DDTHH:mm"; Supabase keeps them with a time zone.
+const DATETIME = Object.fromEntries(Object.entries(TABLES).map(([t, def]) => [t, def.columns.filter((c) => c.type === "datetime").map((c) => c.name)]));
+function toLocalTime(value) {
+  if (!value) return value ?? null;
+  const d = new Date(value);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+const fromDb = (table, row) => {
+  const out = { ...row };
+  for (const c of DATETIME[table] ?? []) if (c in out) out[c] = toLocalTime(out[c]);
+  return out;
+};
+const toDb = (table, values) => {
+  const out = { ...values };
+  delete out[TABLES[table].pk];
+  for (const c of DATETIME[table] ?? []) if (out[c]) out[c] = new Date(out[c]).toISOString();
+  return out;
+};
+
+async function loadRemote() {
+  const sb = await client();
+  const { data } = await sb.auth.getSession();
+  const email = data.session?.user?.email?.toLowerCase();
+  if (!email) {
+    remote.data = null;
+    remote.user = null;
+    return;
+  }
+  const names = Object.keys(TABLES);
+  const rows = await Promise.all(names.map((t) => allRows(() => sb.from(t).select("*").order(TABLES[t].pk))));
+  remote.data = Object.fromEntries(names.map((t, i) => [t, rows[i].map((r) => fromDb(t, r))]));
+  remote.user = remote.data.app_user.find((u) => u.email?.toLowerCase() === email && u.is_active) ?? null;
+}
+
+/** Runs f on a value, or after it when it is a promise. Keeps the sample backend synchronous. */
+const then = (value, f) => (value && typeof value.then === "function" ? value.then(f) : f(value));
+
 export const session = {
   /** The signed-in user's row, or null. Signing in again is needed if the user was removed or switched off. */
   get() {
+    if (ONLINE) return remote.user;
     const state = load();
     if (!state.session) return null;
     const user = state.data.app_user.find((u) => u.user_id === state.session.user_id);
     return user?.is_active ? user : null;
   },
   /**
-   * Signs in the active user with this email. There is no password check yet:
+   * Signs in the active user with this email. With Supabase the password is
+   * checked by Supabase Auth. With sample data there is no password check:
    * the password is validated for format on the login page and never stored.
    */
-  signIn(email) {
+  signIn(email, password) {
+    if (ONLINE) return signInRemote(email, password);
     const state = load();
     const user = state.data.app_user.find((u) => u.email === email);
     if (!user) throw new Error("No user has this email. Ask an admin to add you.");
@@ -48,17 +118,34 @@ export const session = {
     return user;
   },
   signOut() {
+    if (ONLINE) {
+      remote.user = remote.data = null;
+      return client().then((sb) => sb.auth.signOut());
+    }
     const state = load();
     state.session = null;
     save(state);
   },
 };
 
+async function signInRemote(email, password) {
+  const sb = await client();
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(error.status === 400 ? "The email or password is wrong." : error.message);
+  // The Supabase Auth account must also be an active user on the Users page.
+  const user = (await run(sb.from("app_user").select("*").ilike("email", email).limit(1)))[0];
+  if (!user?.is_active) {
+    await sb.auth.signOut();
+    throw new Error(user ? "This user has been switched off. Ask an admin." : "No user has this email. Ask an admin to add you.");
+  }
+  return user;
+}
+
 /** Table names a user may open. */
 export function pagesFor(user) {
   if (!user) return [];
-  if (user.role === "ADMIN") return Object.keys(TABLES);
-  return (user.pages ?? []).filter((name) => TABLES[name] && !TABLES[name].adminOnly);
+  if (user.role === "ADMIN") return [...Object.keys(TABLES), ...Object.keys(FINANCE_PAGES)];
+  return (user.pages ?? []).filter((name) => FINANCE_PAGES[name] || (TABLES[name] && !TABLES[name].adminOnly));
 }
 /** The rows of a table that a user's role is limited to (all rows for most roles). */
 export function visibleRows(user, table) {
@@ -68,9 +155,24 @@ export function visibleRows(user, table) {
 }
 
 export const db = {
-  rows: (table) => load().data[table] ?? [],
+  /** Loads the rows from Supabase (company portal) once per page. Nothing to do for sample data. */
+  ready() {
+    if (!ONLINE) return Promise.resolve();
+    return (remote.loading ??= loadRemote());
+  },
+  rows: (table) => (ONLINE ? remote.data?.[table] : load().data[table]) ?? [],
   get: (table, id) => db.rows(table).find((r) => r[TABLES[table].pk] === id) ?? null,
+  /** Adds a row and returns its id (a promise with Supabase). */
   insert(table, values) {
+    if (ONLINE) {
+      return client()
+        .then((sb) => run(sb.from(table).insert(toDb(table, values)).select().single()))
+        .then((row) => {
+          const saved = fromDb(table, row);
+          remote.data[table].push(saved);
+          return saved[TABLES[table].pk];
+        });
+    }
     const state = load();
     const id = (state.seq[table] = (state.seq[table] ?? 0) + 1);
     state.data[table].push({ [TABLES[table].pk]: id, ...values });
@@ -78,6 +180,16 @@ export const db = {
     return id;
   },
   update(table, id, values) {
+    if (ONLINE) {
+      const pk = TABLES[table].pk;
+      return client()
+        .then((sb) => run(sb.from(table).update(toDb(table, values)).eq(pk, id).select().single()))
+        .then((row) => {
+          const list = remote.data[table];
+          const i = list.findIndex((r) => r[pk] === id);
+          if (i >= 0) list[i] = fromDb(table, row);
+        });
+    }
     const state = load();
     const row = state.data[table].find((r) => r[TABLES[table].pk] === id);
     if (!row) throw new Error("That record no longer exists.");
@@ -101,6 +213,7 @@ export const db = {
   remove(table, id) {
     const { blocking, cascading } = db.references(table, id);
     if (blocking.length) throw new Error("This record is still in use.");
+    if (ONLINE) return removeRemote(table, id, cascading);
     for (const child of cascading) {
       for (const row of db.rows(child.table).filter((r) => r[child.column] === id)) {
         db.remove(child.table, row[TABLES[child.table].pk]);
@@ -110,11 +223,24 @@ export const db = {
     state.data[table] = state.data[table].filter((r) => r[TABLES[table].pk] !== id);
     save(state);
   },
-  /** Puts the sample rows back. Everyone is signed out. */
+  /** Puts the sample rows back. Everyone is signed out. (Sample data only.) */
   reset() {
     localStorage.removeItem(KEY);
   },
 };
+
+async function removeRemote(table, id, cascading) {
+  for (const child of cascading) {
+    for (const row of db.rows(child.table).filter((r) => r[child.column] === id)) {
+      await db.remove(child.table, row[TABLES[child.table].pk]);
+    }
+  }
+  const pk = TABLES[table].pk;
+  const sb = await client();
+  const gone = await run(sb.from(table).delete().eq(pk, id).select(pk));
+  if (!gone.length) throw new Error("This record could not be deleted. You may not have permission.");
+  remote.data[table] = remote.data[table].filter((r) => r[pk] !== id);
+}
 
 /** YYYY-MM-DD for today plus `days`, in local time. */
 export function dayOffset(days = 0) {
@@ -164,29 +290,29 @@ function addressId(partyId, line, city) {
 export function bookTrip({ party_id, from, to, goods, weight_kg, vehicle_type, pickup_date, remarks, source, freight }) {
   const branch = db.rows("branch").find((b) => b.is_head_office) ?? db.rows("branch")[0];
   if (!branch) throw new Error("Bookings are not open yet. Please contact the office.");
-  return db.insert("shipment", {
+  return then(addressId(party_id, from.line, from.city), (fromId) => then(addressId(party_id, to.line, to.city), (toId) => db.insert("shipment", {
     shipment_no: nextTripNo(branch.branch_id), shipment_date: pickup_date, shipment_type: "CUSTOMER_DELIVERY", branch_id: branch.branch_id,
-    from_party_id: party_id, from_address_id: addressId(party_id, from.line, from.city),
-    to_party_id: party_id, to_address_id: addressId(party_id, to.line, to.city),
+    from_party_id: party_id, from_address_id: fromId,
+    to_party_id: party_id, to_address_id: toId,
     vehicle_id: null, driver_id: null, transporter_id: null, lr_number: null, eway_bill_no: null, eway_bill_date: null,
     total_packages: null, total_weight_kg: weight_kg ?? null, freight_amount: freight ?? 0, freight_paid_by: "CUSTOMER",
     odometer_start: null, odometer_end: null, dispatched_at: null, expected_at: null, delivered_at: null, received_by_name: null,
     goods_description: goods || null, required_vehicle_type: vehicle_type || null, distance_km: null, source,
     status: "PLANNED", remarks: remarks || null,
-  });
+  })));
 }
 
-/** Moves a trip to a new status, stamps the times and adds a trip event. */
+/** Moves a trip to a new status, stamps the times and adds a trip event. A promise with Supabase. */
 export function setTripStatus(shipmentId, status, note) {
   const trip = db.get("shipment", shipmentId);
   if (!trip) throw new Error("Trip not found.");
   const changes = { status };
   if (status === "IN_TRANSIT" && !trip.dispatched_at) changes.dispatched_at = nowLocal();
   if (status === "DELIVERED" && !trip.delivered_at) changes.delivered_at = nowLocal();
-  db.update("shipment", shipmentId, changes);
-  if (EVENT_FOR[status]) {
-    db.insert("shipment_event", { shipment_id: shipmentId, event_type: EVENT_FOR[status], event_time: nowLocal(), location: null, done_by_id: null, loader_count: null, loading_charges: 0, remarks: note ?? null });
-  }
+  return then(db.update("shipment", shipmentId, changes), () => {
+    if (!EVENT_FOR[status]) return undefined;
+    return db.insert("shipment_event", { shipment_id: shipmentId, event_type: EVENT_FOR[status], event_time: nowLocal(), location: null, done_by_id: null, loader_count: null, loading_charges: 0, remarks: note ?? null });
+  });
 }
 
 /** A trip with the names and places looked up, for showing in any portal. */

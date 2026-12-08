@@ -1,7 +1,8 @@
 // Company portal: sidebar, dashboard and one generic list + form screen that is
 // driven by the table definitions in company-schema.js.
-import { TABLES, GROUPS, FORMATS, UPPER_FORMATS, ROLES } from "./company-schema.js";
-import { db, session, dayOffset, pagesFor, visibleRows, bookTrip, setTripStatus, nextStatus } from "./company-store.js";
+import { TABLES, GROUPS, FORMATS, UPPER_FORMATS, ROLES, FINANCE_PAGES } from "./company-schema.js";
+import { renderFinance, financeTiles, resetFinance } from "./company-finance.js";
+import { db, session, dayOffset, pagesFor, visibleRows, bookTrip, setTripStatus, nextStatus, ONLINE } from "./company-store.js";
 import { cleanVehicleNumber } from "./trucker-api.js";
 
 const $ = (id) => document.getElementById(id);
@@ -20,7 +21,7 @@ const can = (table) => allowed.has(table);
 /** Rows of a table this user may see: all of them, or the part their role looks after. */
 const rowsOf = (table) => visibleRows(user, table);
 // Pages an admin can give to a user (everything except the admin-only ones).
-const GRANTABLE = Object.entries(TABLES).filter(([, def]) => !def.adminOnly);
+const GRANTABLE = [...Object.entries(TABLES).filter(([, def]) => !def.adminOnly), ...Object.entries(FINANCE_PAGES)];
 const NEXT_STEP = { PLANNED: "Start loading", LOADING: "Dispatch", IN_TRANSIT: "Start unloading", UNLOADING: "Mark delivered" };
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" });
@@ -52,7 +53,7 @@ function display(col, row) {
   switch (col.type) {
     case "pages": {
       if (row.role === "ADMIN") return "All pages";
-      return value.length ? value.map((name) => TABLES[name]?.label ?? name).join(", ") : "None";
+      return value.length ? value.map((name) => (TABLES[name] ?? FINANCE_PAGES[name])?.label ?? name).join(", ") : "None";
     }
     case "ref": return titleOf(col.ref, value) ?? "-";
     case "select": {
@@ -108,10 +109,14 @@ function buildSidebar() {
   };
   side.append(link("dashboard", "Dashboard"));
   for (const group of GROUPS) {
-    const pages = Object.entries(TABLES).filter(([name, def]) => def.group === group && can(name));
+    const pages = [...Object.entries(FINANCE_PAGES), ...Object.entries(TABLES)].filter(([name, def]) => def.group === group && can(name));
     if (pages.length === 0) continue;
     side.append(el("h2", group));
     for (const [name, def] of pages) side.append(link(name, def.label));
+  }
+  if (ONLINE) {
+    side.append(el("div", "Connected to your Supabase database.", "co-foot"));
+    return;
   }
   const foot = el("div", "Sample data, kept in this browser only. ", "co-foot");
   const reset = el("button", "Reset sample data", "tk-link");
@@ -119,6 +124,7 @@ function buildSidebar() {
   reset.addEventListener("click", () => {
     if (!confirm("Replace everything here with the original sample data? Your changes will be lost.")) return;
     db.reset();
+    resetFinance();
     location.assign("../"); // the sample users are back, so sign in again
   });
   foot.append(reset);
@@ -135,10 +141,12 @@ function markCurrent(key) {
 }
 
 function route() {
-  const wanted = location.hash.slice(1);
+  // Finance pages have their own sub-pages: #sales_invoice/new, #ledger/12 ...
+  const [wanted, sub = ""] = location.hash.slice(1).split(/\/(.*)/s);
   const key = can(wanted) ? wanted : "dashboard";
   markCurrent(key);
   if (key === "dashboard") renderDashboard();
+  else if (FINANCE_PAGES[key]) renderFinance(view, key, sub, user);
   else renderList(key);
   window.scrollTo(0, 0);
 }
@@ -188,6 +196,8 @@ function renderDashboard() {
   stat(docs.length, "Truck papers expiring", "vehicle_document", docs.length > 0);
   stat(licences.length, "Licences expiring", "driver", licences.length > 0);
   stat(db.rows("app_user").filter((u) => u.is_active).length, "Users", "app_user");
+  // Finance figures load on their own (they may come from Supabase).
+  if (can("fin_overview")) financeTiles(stats).catch(() => {});
 
   const panels = [];
 
@@ -275,6 +285,9 @@ function renderList(table, message) {
 
   const head = el("div", null, "tk-hello");
   head.append(el("h1", def.label), el("p", scoped ? `${def.about} You see the part your role looks after.` : def.about));
+  if (ONLINE && table === "app_user") {
+    head.append(el("p", "Each user also needs an account with the same email under Authentication > Users in Supabase. That is where their password is set.", "co-count"));
+  }
 
   // A single-record table (the company itself) goes straight to its form.
   if (def.single) {
@@ -366,21 +379,35 @@ function rowActions(table, row) {
         return openForm(table, row);
       }
       const next = nextStatus(row.status);
-      setTripStatus(row.shipment_id, next, `Updated by ${user.full_name}`);
-      renderList(table, `Trip ${row.shipment_no} is now ${TABLES.shipment.columns.find((c) => c.name === "status").options[next].toLowerCase()}.`);
+      return saving(async () => {
+        await setTripStatus(row.shipment_id, next, `Updated by ${user.full_name}`);
+        renderList(table, `Trip ${row.shipment_no} is now ${TABLES.shipment.columns.find((c) => c.name === "status").options[next].toLowerCase()}.`);
+      });
     }]];
   }
-  if (table === "quote_request" && !row.shipment_id && row.status !== "LOST") return [["Convert to trip", () => convertLead(row)]];
+  if (table === "quote_request" && !row.shipment_id && row.status !== "LOST") return [["Convert to trip", () => saving(() => convertLead(row))]];
   return [];
 }
 
+/** Runs a change, showing what went wrong instead of failing silently. Rows stay as they were on failure. */
+async function saving(change) {
+  document.body.classList.add("is-saving");
+  try {
+    await change();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    document.body.classList.remove("is-saving");
+  }
+}
+
 /** Makes the lead's company a customer (if it is not one already) and plans a trip from it. */
-function convertLead(lead) {
+async function convertLead(lead) {
   if (!confirm(`Create a planned trip for ${lead.company_name || lead.contact_name}, ${lead.pickup_location} to ${lead.delivery_location}?`)) return;
   let party = db.rows("party").find((p) => p.mobile_number === lead.mobile_number && p.party_type !== "SUPPLIER");
   if (!party) {
     const codes = db.rows("party").map((r) => Number(/^C(\d+)$/.exec(r.party_code)?.[1] ?? 0));
-    const id = db.insert("party", {
+    const id = await db.insert("party", {
       party_code: `C${String(Math.max(0, ...codes) + 1).padStart(4, "0")}`, party_type: "CUSTOMER", party_name: lead.company_name || lead.contact_name,
       contact_person: lead.contact_name, mobile_number: lead.mobile_number, alt_mobile_number: null, email: lead.email, tax_number: null, pan_number: null,
       tax_registration: "UNREGISTERED", credit_limit: 0, credit_days: 0, home_branch_id: user.default_branch_id ?? null, is_active: true,
@@ -388,12 +415,12 @@ function convertLead(lead) {
     party = db.get("party", id);
   }
   const today = dayOffset(0);
-  const shipmentId = bookTrip({
+  const shipmentId = await bookTrip({
     party_id: party.party_id, from: { city: lead.pickup_location, line: null }, to: { city: lead.delivery_location, line: null },
     goods: lead.cargo_description, weight_kg: lead.weight_tonnes != null ? Math.round(lead.weight_tonnes * 1000) : null, vehicle_type: null,
     pickup_date: lead.pickup_date && lead.pickup_date >= today ? lead.pickup_date : today, remarks: lead.remarks, source: "LEAD", freight: lead.quoted_amount ?? 0,
   });
-  db.update("quote_request", lead.quote_request_id, { status: "WON", shipment_id: shipmentId });
+  await db.update("quote_request", lead.quote_request_id, { status: "WON", shipment_id: shipmentId });
   const trip = db.get("shipment", shipmentId);
   if (can("shipment")) {
     history.replaceState(null, "", "#shipment"); // move to Trips without redrawing its list over the form
@@ -414,8 +441,10 @@ function removeRow(table, row) {
   }
   const extra = cascading.length ? ` This also deletes ${cascading.map((c) => `${c.count} ${TABLES[c.table].label.toLowerCase()}`).join(" and ")}.` : "";
   if (!confirm(`Delete ${def.title(row)}?${extra} This cannot be undone.`)) return;
-  db.remove(table, id);
-  renderList(table, `${def.title(row)} deleted.`);
+  saving(async () => {
+    await db.remove(table, id);
+    renderList(table, `${def.title(row)} deleted.`);
+  });
 }
 
 // ------------------------------------------------------- Generic form screen
@@ -606,7 +635,7 @@ function buildForm(table, row, message) {
   form.addEventListener("input", recheck);
   form.addEventListener("change", recheck);
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const values = {};
     const errors = new Map();
@@ -657,9 +686,19 @@ function buildForm(table, row, message) {
 
     // A trip whose status was changed here gets the same times and trip event as the quick buttons.
     const newStatus = table === "shipment" && editing && values.status !== row.status ? values.status : null;
-    if (editing) db.update(table, row[def.pk], values);
-    else db.insert(table, values);
-    if (newStatus) setTripStatus(row.shipment_id, newStatus, `Updated by ${user.full_name}`);
+    save.disabled = true;
+    msg.className = "tk-msg";
+    msg.textContent = "Saving…";
+    try {
+      if (editing) await db.update(table, row[def.pk], values);
+      else await db.insert(table, values);
+      if (newStatus) await setTripStatus(row.shipment_id, newStatus, `Updated by ${user.full_name}`);
+    } catch (error) {
+      msg.className = "tk-msg is-error";
+      msg.textContent = error.message;
+      save.disabled = false;
+      return;
+    }
     renderList(table, `${def.title(values)} ${editing ? "saved" : "added"}.`);
   });
 
@@ -668,14 +707,22 @@ function buildForm(table, row, message) {
 
 // --------------------------------------------------------------------- Start
 
+try {
+  await db.ready();
+} catch (error) {
+  document.body.classList.remove("tk-wait");
+  view.replaceChildren(el("p", `Could not load data from Supabase: ${error.message}`, "tk-msg is-error"));
+  throw error;
+}
 user = session.get();
 if (!user) {
+  if (ONLINE) await session.signOut(); // signed in to Supabase Auth but not an active user here
   location.replace("../");
 } else {
   allowed = new Set(pagesFor(user));
   $("user-email").textContent = `${user.full_name} · ${ROLES[user.role]?.label ?? user.role}`;
-  $("sign-out").addEventListener("click", () => {
-    session.signOut();
+  $("sign-out").addEventListener("click", async () => {
+    await session.signOut();
     location.assign("../");
   });
   buildSidebar();

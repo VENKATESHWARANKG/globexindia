@@ -1,7 +1,9 @@
-// Quote form on the main page: field validation only. A valid request is saved
-// as a new lead in the shared record set, where the company portal lists it
-// under Leads. Nothing is sent anywhere yet.
+// Quote form on the main page. A valid request becomes a new lead, which the
+// company portal lists under Leads. With Supabase set up it is added to the
+// quote_request table (the public may only add rows, not read them); otherwise
+// it is kept in this browser's sample data.
 import { db } from "./company-store.js";
+import { CONFIGURED, client, run } from "./supabase-client.js";
 
 const MESSAGES = {
   contact_name: "Enter your name.",
@@ -76,7 +78,12 @@ function buildRow(form) {
   };
 }
 
-function saveQuote(row) {
+async function saveQuote(row) {
+  if (CONFIGURED) {
+    const sb = await client();
+    await run(sb.from("quote_request").insert({ ...row, source: "WEBSITE", status: "NEW" }));
+    return;
+  }
   db.insert("quote_request", { ...row, source: "WEBSITE", status: "NEW", quoted_amount: null, assigned_to_id: null, shipment_id: null, remarks: null });
 }
 
@@ -115,7 +122,7 @@ export function initQuoteForm() {
     submit.disabled = true;
     submit.textContent = "Sending...";
     try {
-      if (!isBot) saveQuote(buildRow(form));
+      if (!isBot) await saveQuote(buildRow(form));
       form.hidden = true;
       done.hidden = false;
       done.querySelector("h3").setAttribute("tabindex", "-1");

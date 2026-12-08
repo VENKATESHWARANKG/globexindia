@@ -13,7 +13,21 @@
 
 const STATES = "Tamil Nadu";
 
-export const GROUPS = ["Operations", "Fleet", "Parties", "Organisation", "Admin"];
+export const GROUPS = ["Operations", "Finance", "Fleet", "Parties", "Organisation", "Admin"];
+
+// Finance pages. They are drawn by company-finance.js and keep their data in
+// Supabase (see js/finance-store.js), not in TABLES. Access works the same way:
+// the keys below can be given to a user like any table.
+export const FINANCE_PAGES = {
+  fin_overview: { label: "Finance overview", group: "Finance", about: "Billing, collections, receivables and cash and bank for every branch." },
+  sales_order: { label: "Orders", group: "Finance", about: "Customer freight orders: lane, truck and the agreed rate. Bill them as the trips run." },
+  sales_invoice: { label: "Invoices", group: "Finance", about: "GST tax invoices for freight and other charges. Saving an invoice posts it to the ledger." },
+  payment_receipt: { label: "Payments received", group: "Finance", about: "Money received from customers, with TDS, set against their invoices." },
+  receivables: { label: "Receivables", group: "Finance", about: "What each customer still owes, by how long it is overdue." },
+  payment_voucher: { label: "Payments made", group: "Finance", about: "Lorry hire, diesel, toll, salaries, rent and other payments from cash or bank." },
+  ledger: { label: "Ledgers", group: "Finance", about: "Chart of accounts with balances (trial balance). Open a ledger for its statement." },
+};
+export const FINANCE_KEYS = Object.keys(FINANCE_PAGES);
 
 // Roles are presets of page access. An admin can still tick pages one by one
 // for each user. `scope` narrows which rows a role sees on a page.
@@ -26,6 +40,7 @@ export const ROLES = {
     label: "Captain manager", about: "Own drivers and own trucks.", pages: ["driver", "vehicle", "vehicle_document", "employee"],
     scope: { vehicle: (r) => r.ownership === "OWN", driver: (r) => !r.transporter_id },
   },
+  ACCOUNTANT: { label: "Accountant", about: "Orders, invoices, payments, receivables and ledgers.", pages: ["fin_overview", "sales_order", "sales_invoice", "payment_receipt", "receivables", "payment_voucher", "ledger", "party", "party_address"] },
   FLEET_MANAGER: {
     label: "Fleet manager", about: "Fleet companies, freelance truck owners and their trucks.", pages: ["transporter", "vehicle", "vehicle_document", "driver"],
     scope: { vehicle: (r) => r.ownership !== "OWN", driver: (r) => Boolean(r.transporter_id) },

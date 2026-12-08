@@ -1,13 +1,14 @@
-// Company login: field validation only. The email must belong to an active user
-// on the Users page; the password is only checked for length and never stored.
-import { session } from "./company-store.js";
+// Company login. The email must belong to an active user on the Users page.
+// With Supabase set up, the password is checked by Supabase Auth. With sample
+// data it is only checked for length and never stored.
+import { session, db, ONLINE } from "./company-store.js";
 
 const form = document.getElementById("login-form");
 const msg = document.getElementById("login-msg");
 
 const RULES = {
   email: (v) => (!v ? "Enter your work email." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "Enter a valid email address."),
-  password: (v) => (!v ? "Enter your password." : v.length < 8 ? "The password must be at least 8 characters." : ""),
+  password: (v) => (!v ? "Enter your password." : !ONLINE && v.length < 8 ? "The password must be at least 8 characters." : ""),
 };
 
 function mark(input, message) {
@@ -38,7 +39,7 @@ form.addEventListener("input", (event) => {
   msg.textContent = "";
 });
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const email = form.elements.email.value.trim();
   const problems = [
@@ -53,15 +54,26 @@ form.addEventListener("submit", (event) => {
     firstBad[0].focus();
     return;
   }
+  const button = form.querySelector('[type="submit"]');
+  button.disabled = true;
+  msg.className = "tk-msg";
+  msg.textContent = ONLINE ? "Signing in…" : "";
   try {
-    session.signIn(email.toLowerCase());
+    await session.signIn(email.toLowerCase(), form.elements.password.value);
   } catch (error) {
+    msg.textContent = "";
     mark(form.elements.email, error.message);
     form.elements.email.focus();
+    button.disabled = false;
     return;
   }
   location.assign("dashboard/");
 });
 
+if (ONLINE) {
+  // The sample users do not exist in your database.
+  document.querySelector("[data-sample-users]")?.remove();
+}
+await db.ready().catch(() => {});
 if (session.get()) location.replace("dashboard/");
 else document.body.classList.remove("tk-wait");
