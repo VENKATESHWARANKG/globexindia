@@ -2,7 +2,8 @@
 //
 // There is no backend yet. A customer is a party row in the shared record set
 // (the same one the company and trucker portals use), matched by mobile number,
-// and a booking is a planned shipment for that party. Nothing is sent anywhere.
+// and a booking is a planned shipment for that party. Everything is kept for
+// this browser session only and nothing is sent anywhere.
 import { db, bookTrip, setTripStatus, tripView } from "./company-store.js";
 
 const KEY = "globeexpress-customer"; // the signed-in customer's mobile number
@@ -11,7 +12,7 @@ const fail = (message) => {
 };
 
 const party = () => {
-  const mobile = localStorage.getItem(KEY);
+  const mobile = sessionStorage.getItem(KEY);
   return mobile ? db.rows("party").find((p) => p.mobile_number === mobile && p.party_type !== "SUPPLIER") ?? null : null;
 };
 const mine = () => party() || fail("Please add your company details first.");
@@ -19,9 +20,9 @@ const defaultAddress = (partyId) => db.rows("party_address").find((a) => a.party
 
 export const customer = {
   /** Remembers the mobile number as the signed-in customer. No OTP check yet. */
-  signIn: (mobile) => localStorage.setItem(KEY, mobile),
-  signOut: () => localStorage.removeItem(KEY),
-  mobile: () => localStorage.getItem(KEY),
+  signIn: (mobile) => sessionStorage.setItem(KEY, mobile),
+  signOut: () => sessionStorage.removeItem(KEY),
+  mobile: () => sessionStorage.getItem(KEY),
   /** The customer's details, or null until they have been filled in. */
   me() {
     const p = party();

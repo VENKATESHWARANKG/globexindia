@@ -1,6 +1,6 @@
 // Supabase project for the company portal (and the website's quote form).
 //
-// Leave both empty to keep using the sample data in this browser.
+// Leave both empty to keep the data in this browser for the current session only.
 // To use your Supabase project (the one with the business schema):
 //   1. In the Supabase SQL editor, run in order:
 //        supabase/migrations/001_quote_request.sql
@@ -12,6 +12,6 @@
 //      Project Settings > API below. The anon key is meant to be public: the
 //      tables only open to users signed in with Supabase Auth who are also
 //      active users on the portal's Users page.
-// The customer and truck-captain portals keep using sample data for now.
+// The customer and truck-captain portals keep session-only browser data for now.
 export const SUPABASE_URL = "";
 export const SUPABASE_ANON_KEY = "";

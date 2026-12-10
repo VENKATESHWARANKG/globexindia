@@ -118,14 +118,14 @@ function buildSidebar() {
     side.append(el("div", "Connected to your Supabase database.", "co-foot"));
     return;
   }
-  const foot = el("div", "Sample data, kept in this browser only. ", "co-foot");
-  const reset = el("button", "Reset sample data", "tk-link");
+  const foot = el("div", "Kept in this browser tab only, and cleared when it is closed. ", "co-foot");
+  const reset = el("button", "Clear data now", "tk-link");
   reset.type = "button";
   reset.addEventListener("click", () => {
-    if (!confirm("Replace everything here with the original sample data? Your changes will be lost.")) return;
+    if (!confirm("Delete everything that has been added here? This cannot be undone.")) return;
     db.reset();
     resetFinance();
-    location.assign("../"); // the sample users are back, so sign in again
+    location.assign("../"); // the users are gone too, so sign in again
   });
   foot.append(reset);
   side.append(foot);

@@ -1,6 +1,6 @@
 // Company login. The email must belong to an active user on the Users page.
-// With Supabase set up, the password is checked by Supabase Auth. With sample
-// data it is only checked for length and never stored.
+// With Supabase set up, the password is checked by Supabase Auth. In the
+// browser it is only checked for length and never stored.
 import { session, db, ONLINE } from "./company-store.js";
 
 const form = document.getElementById("login-form");
@@ -70,10 +70,8 @@ form.addEventListener("submit", async (event) => {
   location.assign("dashboard/");
 });
 
-if (ONLINE) {
-  // The sample users do not exist in your database.
-  document.querySelector("[data-sample-users]")?.remove();
-}
 await db.ready().catch(() => {});
+// Nothing is set up in this browser session yet: say how the first user is made.
+if (!ONLINE && db.rows("app_user").length === 0) document.querySelector("[data-first-user]").hidden = false;
 if (session.get()) location.replace("dashboard/");
 else document.body.classList.remove("tk-wait");

@@ -7,7 +7,7 @@ export const CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 /**
  * The company portal uses Supabase when it is configured. The customer and
- * truck-captain portals stay on sample data in this browser until they get
+ * truck-captain portals stay on session-only data in this browser until they get
  * their own sign-in (phone OTP).
  */
 export const ONLINE = CONFIGURED && /\/company\//.test(location.pathname);

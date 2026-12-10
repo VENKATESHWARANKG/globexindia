@@ -4,11 +4,11 @@
 //   * Supabase, for the company portal once js/supabase-config.js is filled in.
 //     Rows are read into memory when a page opens (db.ready()) and every change
 //     is written to Supabase first, then to that copy. Writes return promises.
-//   * This browser's localStorage, seeded with sample rows. Used before Supabase
-//     is set up, and by the customer and truck-captain portals. Writes are
-//     immediate (callers may still await them).
+//   * This browser's sessionStorage. Used before Supabase is set up, and by the
+//     customer and truck-captain portals. It starts empty, holds only what is
+//     added, and is cleared when the browser session (the tab) ends. Writes
+//     are immediate (callers may still await them).
 import { TABLES, ROLES, FINANCE_PAGES } from "./company-schema.js";
-import { sampleData } from "./company-sample.js";
 import { ONLINE, client, run, allRows } from "./supabase-client.js";
 
 export { ONLINE };
@@ -16,39 +16,28 @@ export { ONLINE };
 // One shared record set for the company, customer and trucker portals.
 const KEY = "globeexpress-data-v2";
 
+// Earlier versions kept records (including sample rows) in localStorage, which
+// outlives the session. Remove whatever they left behind.
+for (const old of ["globeexpress-data-v2", "globeexpress-finance-v1", "globeexpress-trucker", "globeexpress-customer"]) {
+  localStorage.removeItem(old);
+}
+
 function load() {
   try {
-    const state = JSON.parse(localStorage.getItem(KEY));
-    if (state?.data) return addNewSampleUsers(state);
+    const state = JSON.parse(sessionStorage.getItem(KEY));
+    if (state?.data) return state;
   } catch {
-    /* fall through to a fresh copy */
+    /* fall through to an empty record set */
   }
-  const data = sampleData();
+  const data = {};
   const seq = {};
-  for (const [name, def] of Object.entries(TABLES)) {
-    data[name] ??= [];
-    seq[name] = Math.max(0, ...data[name].map((r) => r[def.pk]));
+  for (const name of Object.keys(TABLES)) {
+    data[name] = [];
+    seq[name] = 0;
   }
   return { session: null, data, seq };
 }
-const save = (state) => localStorage.setItem(KEY, JSON.stringify(state));
-
-/**
- * Sample data saved in this browser before a sample user was added (such as the
- * accountant) would not have that user. Adds any missing sample user by email,
- * leaving everything else as it is.
- */
-function addNewSampleUsers(state) {
-  const have = new Set(state.data.app_user.map((u) => u.email));
-  const missing = sampleData().app_user.filter((u) => !have.has(u.email));
-  if (!missing.length) return state;
-  for (const user of missing) {
-    const id = (state.seq.app_user = Math.max(state.seq.app_user ?? 0, ...state.data.app_user.map((u) => u.user_id)) + 1);
-    state.data.app_user.push({ ...user, user_id: id });
-  }
-  save(state);
-  return state;
-}
+const save = (state) => sessionStorage.setItem(KEY, JSON.stringify(state));
 
 // ------------------------------------------------------------ Supabase copy
 
@@ -90,7 +79,7 @@ async function loadRemote() {
   remote.user = remote.data.app_user.find((u) => u.email?.toLowerCase() === email && u.is_active) ?? null;
 }
 
-/** Runs f on a value, or after it when it is a promise. Keeps the sample backend synchronous. */
+/** Runs f on a value, or after it when it is a promise. Keeps the browser backend synchronous. */
 const then = (value, f) => (value && typeof value.then === "function" ? value.then(f) : f(value));
 
 export const session = {
@@ -104,12 +93,17 @@ export const session = {
   },
   /**
    * Signs in the active user with this email. With Supabase the password is
-   * checked by Supabase Auth. With sample data there is no password check:
+   * checked by Supabase Auth. In the browser there is no password check:
    * the password is validated for format on the login page and never stored.
+   * While there are no users yet, the first email to sign in becomes the admin.
    */
   signIn(email, password) {
     if (ONLINE) return signInRemote(email, password);
     const state = load();
+    if (state.data.app_user.length === 0) {
+      const id = (state.seq.app_user = (state.seq.app_user ?? 0) + 1);
+      state.data.app_user.push({ user_id: id, full_name: "Admin", username: email.split("@")[0], email, mobile_number: null, employee_id: null, default_branch_id: null, role: "ADMIN", pages: [], is_active: true });
+    }
     const user = state.data.app_user.find((u) => u.email === email);
     if (!user) throw new Error("No user has this email. Ask an admin to add you.");
     if (!user.is_active) throw new Error("This user has been switched off. Ask an admin.");
@@ -155,7 +149,7 @@ export function visibleRows(user, table) {
 }
 
 export const db = {
-  /** Loads the rows from Supabase (company portal) once per page. Nothing to do for sample data. */
+  /** Loads the rows from Supabase (company portal) once per page. Nothing to do in the browser. */
   ready() {
     if (!ONLINE) return Promise.resolve();
     return (remote.loading ??= loadRemote());
@@ -223,9 +217,9 @@ export const db = {
     state.data[table] = state.data[table].filter((r) => r[TABLES[table].pk] !== id);
     save(state);
   },
-  /** Puts the sample rows back. Everyone is signed out. (Sample data only.) */
+  /** Clears everything kept in this browser session, for all three portals. Everyone is signed out. */
   reset() {
-    localStorage.removeItem(KEY);
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith("globeexpress-")) sessionStorage.removeItem(key);
   },
 };
 

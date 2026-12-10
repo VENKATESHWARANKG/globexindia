@@ -292,7 +292,7 @@ export async function financeTiles(stats) {
   tile(money0(overdue.reduce((s, i) => s + i.balance, 0)), `Overdue (${overdue.length} invoices)`, "#receivables", overdue.length > 0);
 }
 
-/** Resets the sample finance records (browser mode only). */
+/** Clears the finance records (browser mode only). */
 export const resetFinance = () => fin.reset?.();
 
 function signInCard(view) {
@@ -322,7 +322,7 @@ function signInCard(view) {
 
 // ------------------------------------------------------------------ Overview
 
-// Voucher types: the sample books' and the schema's voucher_type_enum.
+// Voucher types: the browser books' and the schema's voucher_type_enum.
 const TYPES = { SALES: "Invoice", SALES_INVOICE: "Invoice", RECEIPT: "Receipt", PAYMENT: "Payment", EXPENSE: "Expense", JOURNAL: "Journal", CONTRA: "Contra", OPENING: "Opening", SALES_RETURN: "Sales return", PURCHASE_INVOICE: "Purchase", PURCHASE_RETURN: "Purchase return", PAYROLL: "Payroll" };
 const typeName = (type) => TYPES[type] ?? type;
 

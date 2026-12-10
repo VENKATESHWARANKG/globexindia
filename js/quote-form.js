@@ -1,7 +1,7 @@
 // Quote form on the main page. A valid request becomes a new lead, which the
 // company portal lists under Leads. With Supabase set up it is added to the
 // quote_request table (the public may only add rows, not read them); otherwise
-// it is kept in this browser's sample data.
+// it is kept in this browser for the current session.
 import { db } from "./company-store.js";
 import { CONFIGURED, client, run } from "./supabase-client.js";
 

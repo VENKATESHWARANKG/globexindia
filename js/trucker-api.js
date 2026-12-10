@@ -4,7 +4,8 @@
 // shared record set that the company and customer portals also use, matched by
 // mobile number; trucks are that company's vehicles and trips are its
 // shipments. Expenses and documents are the captain's own notes and stay in a
-// separate browser store. Nothing is sent anywhere.
+// separate browser store. Everything is kept for this browser session only and
+// nothing is sent anywhere.
 //
 // To connect a real backend later, replace the functions on `api` below; the
 // pages only ever call these.
@@ -62,12 +63,12 @@ const KEY = "globeexpress-trucker";
 const uid = () => crypto.randomUUID();
 const load = () => {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) ?? { session: null, accounts: {} };
+    return JSON.parse(sessionStorage.getItem(KEY)) ?? { session: null, accounts: {} };
   } catch {
     return { session: null, accounts: {} };
   }
 };
-const save = (state) => localStorage.setItem(KEY, JSON.stringify(state));
+const save = (state) => sessionStorage.setItem(KEY, JSON.stringify(state));
 
 /** The signed-in captain's fleet company row, or null before registration. */
 const transporter = () => {

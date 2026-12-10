@@ -7,8 +7,9 @@
 //     payment, payment_allocation, expense_voucher, ledger, ledger_entry ...).
 //     Documents are written by the fin_* functions in
 //     supabase/migrations/003_finance.sql, which post the ledger in one transaction.
-//   * This browser (localStorage), otherwise. The same posting rules are
+//   * This browser (sessionStorage), otherwise. The same posting rules are
 //     applied here so the pages can be used before the database is connected.
+//     The books start empty and are cleared when the browser session ends.
 //
 // Every page reads one snapshot() and calls a create/cancel function to write.
 // Both backends return the same shapes, so the pages do not care which is used.
@@ -229,21 +230,18 @@ function insert(books, table, row) {
 
 function loadBooks() {
   try {
-    const books = JSON.parse(localStorage.getItem(KEY));
+    const books = JSON.parse(sessionStorage.getItem(KEY));
     if (books?.ledger) return books;
   } catch {
     /* start again */
   }
-  const books = emptyBooks();
-  seedSample(books);
-  localStorage.setItem(KEY, JSON.stringify(books));
-  return books;
+  return emptyBooks();
 }
 /** Runs a change on a copy and saves it only if nothing failed, like a database transaction. */
 function transact(change) {
   const books = loadBooks();
   const result = change(books);
-  localStorage.setItem(KEY, JSON.stringify(books));
+  sessionStorage.setItem(KEY, JSON.stringify(books));
   return result;
 }
 
@@ -388,43 +386,6 @@ function localCancel(books, table, id) {
   for (const v of books.voucher) if (v.source_table === table && v.source_id === id) v.is_cancelled = true;
 }
 
-/** Sample finance records on the sample business, so the pages are not empty. */
-function seedSample(books) {
-  const branches = portalDb.rows("branch");
-  const customer = portalDb.rows("party").find((p) => p.party_type !== "SUPPLIER");
-  if (!branches.length || !customer) return;
-  const [chn, mdu = branches[0]] = branches;
-  const cash = systemLedger(books, "CASH");
-  const bank = systemLedger(books, "BANK");
-  const set = (code, amount, side) => Object.assign(books.ledger.find((l) => l.system_code === code), { opening_balance: amount, opening_side: side });
-  set("CASH", 40000, "DR");
-  set("BANK", 360000, "DR");
-  const hdfc = books.ledger.find((l) => l.system_code === "BANK");
-  Object.assign(hdfc, { ledger_name: "HDFC Bank - Current A/c", bank_account_no: "50200012345678", bank_ifsc: "HDFC0000123" });
-  insert(books, "ledger", { ledger_name: "Cash - Madurai", group_id: books.ledger_group.find((g) => g.group_name === "Cash-in-Hand").group_id, party_id: null, branch_id: mdu.branch_id, system_code: null, opening_balance: 15000, opening_side: "DR", bank_account_no: null, bank_ifsc: null, is_active: true, created_at: new Date().toISOString() });
-  const mduCash = books.ledger.at(-1).ledger_id;
-  set("CAPITAL", 415000, "CR");
-
-  insert(books, "sales_order", { order_no: nextNo(books, chn.branch_id, "ORD", dayOffset(-45)), order_date: dayOffset(-45), branch_id: chn.branch_id, party_id: customer.party_id, customer_ref: "PO-4471", from_city: "Chennai", to_city: "Bengaluru", vehicle_type: "TRUCK", goods_description: "Steel racks", rate_basis: "TRIP", rate: 18000, quantity: 4, amount: 72000, advance_terms: "Nil, 30 days credit", valid_until: dayOffset(60), status: "OPEN", remarks: null, created_at: new Date().toISOString() });
-  const order = books.seq.sales_order;
-  insert(books, "sales_order", { order_no: nextNo(books, mdu.branch_id, "ORD", dayOffset(-3)), order_date: dayOffset(-3), branch_id: mdu.branch_id, party_id: customer.party_id, customer_ref: null, from_city: "Madurai", to_city: "Chennai", vehicle_type: "TRUCK", goods_description: "Rice bags", rate_basis: "TONNE", rate: 1250, quantity: 9, amount: 11250, advance_terms: null, valid_until: dayOffset(27), status: "OPEN", remarks: null, created_at: new Date().toISOString() });
-
-  const inv1 = localCreateInvoice(books, { branch_id: chn.branch_id, party_id: customer.party_id, invoice_date: dayOffset(-40), gst_mode: "FCM12", sales_order_id: order, lines: [{ description: "Freight Chennai to Bengaluru, steel racks (TN-09-CX-4410)", quantity: 1, rate: 18000, line_type: "FREIGHT" }, { description: "Detention, 1 day at Bengaluru", quantity: 1, rate: 1500, line_type: "DETENTION" }] });
-  const inv2 = localCreateInvoice(books, { branch_id: chn.branch_id, party_id: customer.party_id, invoice_date: dayOffset(-18), gst_mode: "FCM12", sales_order_id: order, lines: [{ description: "Freight Chennai to Bengaluru, steel racks", quantity: 1, rate: 18000, line_type: "FREIGHT" }] });
-  const trip = portalDb.rows("shipment").find((s) => s.freight_amount > 0 && s.to_party_id === customer.party_id && s.status !== "CANCELLED");
-  if (trip) localCreateInvoice(books, { branch_id: trip.branch_id, party_id: customer.party_id, invoice_date: dayOffset(-2), gst_mode: "RCM", lines: [{ shipment_id: trip.shipment_id, description: `Freight, trip ${trip.shipment_no} (${trip.goods_description ?? "goods"})`, quantity: 1, rate: trip.freight_amount, line_type: "FREIGHT" }] });
-  localCreateInvoice(books, { branch_id: mdu.branch_id, party_id: customer.party_id, invoice_date: dayOffset(-75), gst_mode: "FCM5", lines: [{ description: "Freight Madurai to Chennai, rice bags 9 t", quantity: 9, rate: 1250, line_type: "FREIGHT" }] });
-
-  const total1 = books.sales_invoice.find((i) => i.invoice_id === inv1).total_amount;
-  localCreateReceipt(books, { branch_id: chn.branch_id, party_id: customer.party_id, receipt_date: dayOffset(-8), mode: "NEFT", deposit_ledger_id: bank, amount: total1 - 195, tds_amount: 195, reference_no: "HDFCN52611823344", allocations: [{ invoice_id: inv1, amount: total1 }] });
-  localCreateReceipt(books, { branch_id: chn.branch_id, party_id: customer.party_id, receipt_date: dayOffset(-1), mode: "UPI", deposit_ledger_id: bank, amount: 5000, tds_amount: 0, reference_no: "UPI 6123 8890", allocations: [{ invoice_id: inv2, amount: 5000 }] });
-
-  localCreatePayment(books, { branch_id: chn.branch_id, payment_date: dayOffset(-11), paid_from_ledger_id: bank, paid_to_ledger_id: systemLedger(books, "LORRY_HIRE"), shipment_id: portalDb.rows("shipment").find((s) => s.transporter_id)?.shipment_id ?? null, mode: "NEFT", amount: 1200, reference_no: "HDFCN52611800012", remarks: "Lorry hire to Sri Murugan Transports" });
-  localCreatePayment(books, { branch_id: chn.branch_id, payment_date: dayOffset(-1), paid_from_ledger_id: cash, paid_to_ledger_id: systemLedger(books, "DIESEL"), shipment_id: portalDb.rows("shipment").find((s) => s.status === "IN_TRANSIT")?.shipment_id ?? null, mode: "CASH", amount: 14500, reference_no: null, remarks: "Diesel, Bengaluru trip" });
-  localCreatePayment(books, { branch_id: chn.branch_id, payment_date: dayOffset(-1), paid_from_ledger_id: cash, paid_to_ledger_id: systemLedger(books, "TOLL"), shipment_id: portalDb.rows("shipment").find((s) => s.status === "IN_TRANSIT")?.shipment_id ?? null, mode: "CASH", amount: 2340, reference_no: null, remarks: "FASTag top-up" });
-  localCreatePayment(books, { branch_id: mdu.branch_id, payment_date: dayOffset(-6), paid_from_ledger_id: mduCash, paid_to_ledger_id: systemLedger(books, "RENT"), shipment_id: null, mode: "CASH", amount: 12000, reference_no: null, remarks: "Madurai office rent" });
-}
-
 const localBackend = {
   session: async () => ({ email: "local" }),
   signIn: async () => {},
@@ -473,8 +434,8 @@ const localBackend = {
       return insert(b, "ledger", { ...values, party_id: null, system_code: null, created_at: new Date().toISOString() });
     });
   },
-  /** Puts the sample finance records back. */
-  reset: () => localStorage.removeItem(KEY),
+  /** Clears the finance records kept in this browser session. */
+  reset: () => sessionStorage.removeItem(KEY),
 };
 
 // ================================================================ Shared
