@@ -278,11 +278,25 @@ function addressId(partyId, line, city) {
 }
 
 /**
+ * A placeholder head office, added in the browser when no branch exists yet so
+ * that bookings work in a fresh session. An admin can rename it on the Branches
+ * page. Never added with Supabase: there the office sets up its own branches.
+ */
+function defaultBranch() {
+  if (ONLINE) return null;
+  const id = db.insert("branch", {
+    branch_code: "HO", branch_name: "Head office", is_head_office: true, tax_number: null, address_line1: null, address_line2: null,
+    city: null, district: null, state: "Tamil Nadu", state_code: null, pincode: null, phone: null, email: null, manager_name: null, is_active: true,
+  });
+  return db.get("branch", id);
+}
+
+/**
  * Creates a planned trip for a customer: used by the customer portal and when
  * a lead is converted. Returns the new shipment_id.
  */
 export function bookTrip({ party_id, from, to, goods, weight_kg, vehicle_type, pickup_date, remarks, source, freight }) {
-  const branch = db.rows("branch").find((b) => b.is_head_office) ?? db.rows("branch")[0];
+  const branch = db.rows("branch").find((b) => b.is_head_office) ?? db.rows("branch")[0] ?? defaultBranch();
   if (!branch) throw new Error("Bookings are not open yet. Please contact the office.");
   return then(addressId(party_id, from.line, from.city), (fromId) => then(addressId(party_id, to.line, to.city), (toId) => db.insert("shipment", {
     shipment_no: nextTripNo(branch.branch_id), shipment_date: pickup_date, shipment_type: "CUSTOMER_DELIVERY", branch_id: branch.branch_id,
