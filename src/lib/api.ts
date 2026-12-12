@@ -9,8 +9,12 @@
 // screens only ever call these.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { dayOffset } from './format';
-import { VEHICLE_TYPES, type Booking, type BookingInput, type Customer, type CustomerInput } from './types';
+import { dayOffset, nowLocal } from './format';
+import { INDIA } from './india';
+import {
+  DOC_TYPES, VEHICLE_TYPES,
+  type Booking, type BookingInput, type Customer, type CustomerInput, type GoodsDocument, type GoodsDocumentInput, type Invoice, type Place,
+} from './types';
 
 const KEY = 'globeexpress-customer';
 
@@ -19,9 +23,12 @@ type State = {
   session: string | null;
   customers: Customer[];
   bookings: Booking[];
+  documents: GoodsDocument[];
+  /** Filled by the GlobeExpress server once the app is connected; the app never makes one. */
+  invoices: Invoice[];
 };
 
-const blank = (): State => ({ session: null, customers: [], bookings: [] });
+const blank = (): State => ({ session: null, customers: [], bookings: [], documents: [], invoices: [] });
 
 let cache: State | null = null;
 async function load(): Promise<State> {
@@ -58,7 +65,24 @@ function nextTripNo(state: State): string {
   return prefix + nextNumber(state.bookings.map((b) => b.trip_no), prefix);
 }
 
+/** The signed-in customer's own booking, or an error. */
+const myBooking = (state: State, bookingId: string) => {
+  const me = mine(state);
+  return state.bookings.find((b) => b.id === bookingId && b.customer_id === me.id) ?? fail('Booking not found.');
+};
+/** Ids of the signed-in customer's bookings. */
+const myBookingIds = (state: State) => {
+  const me = customerOf(state);
+  return new Set(me ? state.bookings.filter((b) => b.customer_id === me.id).map((b) => b.id) : []);
+};
+
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const samePlace = (a: Place, b: Place) => a.state === b.state && a.district === b.district && same(a.city, b.city) && same(a.line, b.line);
+/** Stops a booking whose state or district is not on the list. */
+const checkPlace = (p: Place, name: string) => {
+  if (!INDIA[p.state]) fail(`Choose the ${name} state.`);
+  if (!INDIA[p.state].includes(p.district)) fail(`Choose the ${name} district.`);
+};
 
 // One-time code sign-in. Kept in memory only: closing the app cancels it.
 export const OTP_LENGTH = 6;
@@ -135,13 +159,19 @@ export const api = {
   async book(f: BookingInput): Promise<Booking> {
     const state = await load();
     const me = mine(state);
-    if (same(f.from.city, f.to.city) && same(f.from.line, f.to.line)) fail('The pickup and delivery addresses are the same.');
+    checkPlace(f.from, 'pickup');
+    checkPlace(f.to, 'delivery');
+    if (samePlace(f.from, f.to)) fail('The pickup and delivery addresses are the same.');
     if (!(f.weight_t >= 0.1 && f.weight_t <= 1000)) fail('Enter the weight in tonnes, from 0.1 to 1000.');
     if (f.vehicle_type && !VEHICLE_TYPES[f.vehicle_type]) fail('Choose a truck from the list.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f.pickup_date) || f.pickup_date < dayOffset(0)) fail('The pickup date cannot be in the past.');
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.pickup_time)) fail('Enter the pickup time.');
+    if (`${f.pickup_date}T${f.pickup_time}` < nowLocal()) fail('The pickup time has already passed.');
     const booking: Booking = {
-      id: uid(), customer_id: me.id, trip_no: nextTripNo(state), date: f.pickup_date, status: 'PLANNED',
-      from: f.from.city, from_line: f.from.line, to: f.to.city, to_line: f.to.line,
+      id: uid(), customer_id: me.id, trip_no: nextTripNo(state), date: f.pickup_date, pickup_time: f.pickup_time, status: 'PLANNED',
+      booked_at: nowLocal(), cancelled_at: null,
+      from: f.from.city, from_line: f.from.line, from_district: f.from.district, from_state: f.from.state,
+      to: f.to.city, to_line: f.to.line, to_district: f.to.district, to_state: f.to.state,
       goods: f.goods, weight_t: f.weight_t, truck_needed: f.vehicle_type, remarks: f.remarks || null,
       freight: 0, vehicle_number: null, transporter_name: null, driver_name: null, delivered_at: null,
     };
@@ -153,15 +183,49 @@ export const api = {
   async bookings(): Promise<Booking[]> {
     const state = await load();
     const me = customerOf(state);
-    return me ? state.bookings.filter((b) => b.customer_id === me.id).reverse() : [];
+    // Bookings saved by an earlier version of the app have no time, state or district.
+    return me ? state.bookings.filter((b) => b.customer_id === me.id).map((b) => ({ ...b, pickup_time: b.pickup_time ?? null, booked_at: b.booked_at ?? null, cancelled_at: b.cancelled_at ?? null,
+      from_district: b.from_district ?? null, from_state: b.from_state ?? null, to_district: b.to_district ?? null, to_state: b.to_state ?? null,
+    })).reverse() : [];
   },
   /** A booking can be cancelled until loading starts. */
   async cancel(bookingId: string) {
     const state = await load();
-    const me = mine(state);
-    const booking = state.bookings.find((b) => b.id === bookingId && b.customer_id === me.id) ?? fail('Booking not found.');
+    const booking = myBooking(state, bookingId);
     if (booking.status !== 'PLANNED') fail('This trip has already started. Please call the office to change it.');
     booking.status = 'CANCELLED';
+    booking.cancelled_at = nowLocal();
     await save(state);
+  },
+
+  // ---- Goods documents (details only: no file is uploaded anywhere yet)
+  /** Every goods document on this customer's trips, newest first. */
+  async documents(): Promise<GoodsDocument[]> {
+    const state = await load();
+    const ids = myBookingIds(state);
+    return state.documents.filter((d) => ids.has(d.booking_id)).reverse();
+  },
+  async addDocument(d: GoodsDocumentInput) {
+    const state = await load();
+    myBooking(state, d.booking_id);
+    if (!DOC_TYPES[d.doc_type]) fail('Choose the document.');
+    if (state.documents.some((x) => x.booking_id === d.booking_id && x.doc_type === d.doc_type && same(x.doc_number, d.doc_number)))
+      fail('This document is already saved for this trip.');
+    state.documents.push({ id: `D-${uid()}`, ...d });
+    await save(state);
+  },
+  async deleteDocument(id: string) {
+    const state = await load();
+    const ids = myBookingIds(state);
+    state.documents = state.documents.filter((d) => d.id !== id || !ids.has(d.booking_id));
+    await save(state);
+  },
+
+  // ---- Invoices
+  /** Freight invoices for this customer's trips, newest first. Empty until the app is connected to the server. */
+  async invoices(): Promise<Invoice[]> {
+    const state = await load();
+    const ids = myBookingIds(state);
+    return state.invoices.filter((i) => ids.has(i.booking_id)).reverse();
   },
 };

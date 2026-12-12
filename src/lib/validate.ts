@@ -28,15 +28,27 @@ const RULES = {
   city: (v: string) => (v.length < 2 ? 'Enter your city.' : ''),
   email: (v: string) => (v && !EMAIL.test(v) ? 'Enter a valid email address, or leave it blank.' : ''),
   tax_number: (v: string) => (v && !GSTIN.test(v.toUpperCase().replace(/\s/g, '')) ? 'Enter a valid 15-character GSTIN, or leave it blank.' : ''),
-  from_city: (v: string) => (v.length < 2 ? 'Enter the pickup city.' : ''),
+  from_state: (v: string) => (v ? '' : 'Choose the pickup state.'),
+  from_district: (v: string) => (v ? '' : 'Choose the pickup district.'),
+  to_state: (v: string) => (v ? '' : 'Choose the delivery state.'),
+  to_district: (v: string) => (v ? '' : 'Choose the delivery district.'),
+  from_city: (v: string) => (v.length < 2 ? 'Enter the pickup city or town.' : ''),
   from_line: (v: string) => (v.length < 3 ? 'Enter the pickup address.' : ''),
-  to_city: (v: string) => (v.length < 2 ? 'Enter the delivery city.' : ''),
+  to_city: (v: string) => (v.length < 2 ? 'Enter the delivery city or town.' : ''),
   to_line: (v: string) => (v.length < 3 ? 'Enter the delivery address.' : ''),
   goods: (v: string) => (v.length < 2 ? 'Enter the goods to move.' : ''),
   weight_t: (v: string) => (!(Number(v) >= 0.1 && Number(v) <= 1000) ? 'Enter the weight in tonnes, from 0.1 to 1000.' : ''),
   pickup_date: (v: string) => {
     const iso = toIsoDate(v);
     return !iso ? 'Enter the date as DD/MM/YYYY.' : iso < dayOffset(0) ? 'The pickup date cannot be in the past.' : '';
+  },
+  pickup_time: (v: string) => (/^(0?[1-9]|1[0-2]):[0-5]\d$/.test(v) ? '' : 'Enter the time as HH:MM, for example 10:30.'),
+  doc_trip: (v: string) => (v ? '' : 'Choose the trip.'),
+  doc_type: (v: string) => (v ? '' : 'Choose the document.'),
+  doc_number: (v: string) => (v.length < 3 ? 'Enter the document number.' : ''),
+  doc_date: (v: string) => {
+    const iso = toIsoDate(v);
+    return !iso ? 'Enter the date as DD/MM/YYYY.' : iso > dayOffset(0) ? 'The date cannot be in the future.' : '';
   },
 };
 export type RuleName = keyof typeof RULES;

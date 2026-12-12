@@ -45,3 +45,35 @@ export function toIsoDate(text: string): string {
 
 /** 'YYYY-MM-DD' -> 'DD/MM/YYYY'. */
 export const fromIsoDate = (iso: string) => iso.split('-').reverse().join('/');
+
+/** Now, as a local 'YYYY-MM-DDTHH:mm'. */
+export function nowLocal(): string {
+  const d = new Date();
+  return `${dayOffset(0)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Adds the colon while a time is typed: '1030' -> '10:30', '930' -> '9:30'. */
+export function typeTime(text: string): string {
+  const d = text.replace(/\D/g, '').slice(0, 4);
+  return d.length > 2 ? `${d.slice(0, -2)}:${d.slice(-2)}` : d;
+}
+
+export type Half = 'AM' | 'PM';
+
+/** '9:30' and 'PM' -> '21:30', or '' when it is not a 12-hour time. */
+export function toTime24(text: string, half: Half): string {
+  const m = text.trim().match(/^(\d{1,2}):([0-5]\d)$/);
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return '';
+  return `${pad((Number(m[1]) % 12) + (half === 'PM' ? 12 : 0))}:${m[2]}`;
+}
+
+/** '21:30' or '2026-12-05T21:30' -> '9:30 PM'. */
+export function time12(value: string | null | undefined): string {
+  const m = value?.match(/(\d{2}):(\d{2})$/);
+  if (!m) return '';
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/** '2026-12-05T10:30' -> '05 Dec 2026, 10:30 AM'. A date alone stays a date. */
+export const dayTime = (value: string | null | undefined) => [day(value), time12(value)].filter(Boolean).join(', ');

@@ -94,6 +94,9 @@ export function Field({ label, optional, error, style, ...input }: { label: stri
   );
 }
 
+/** How many options a search box lists at once; typing narrows the rest down. */
+const MAX_OPTIONS = 8;
+
 /**
  * One choice from a list, as a type-and-search box: tap it to see every option,
  * type to narrow them down, tap one to choose it.
@@ -161,7 +164,7 @@ export function SearchSelect<T extends string>({ label, options, value, onChange
       {open ? (
         <View style={s.options}>
           {shown.length === 0 ? <Text style={[s.muted, s.optionNone]}>No matches. Try another word.</Text> : null}
-          {shown.map(([key, text], i) => {
+          {shown.slice(0, MAX_OPTIONS).map(([key, text], i) => {
             const on = key === value;
             return (
               <Pressable
@@ -177,9 +180,28 @@ export function SearchSelect<T extends string>({ label, options, value, onChange
               </Pressable>
             );
           })}
+          {shown.length > MAX_OPTIONS ? <Text style={[s.muted, s.optionNone, s.optionLine]}>{shown.length - MAX_OPTIONS} more. Type to find yours.</Text> : null}
         </View>
       ) : null}
       {error ? <Text style={s.error}>{error}</Text> : null}
+    </View>
+  );
+}
+
+/** A row of choices where one is always on: page sections, filters, AM / PM. */
+export function Segments<T extends string>({ label, options, value, onChange }: {
+  label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void;
+}) {
+  return (
+    <View style={s.segments} accessibilityRole="tablist" accessibilityLabel={label}>
+      {options.map(([key, text]) => {
+        const on = key === value;
+        return (
+          <Pressable key={key} onPress={() => onChange(key)} accessibilityRole="tab" accessibilityLabel={text} accessibilityState={{ selected: on }} style={[s.segment, on && s.segmentOn]}>
+            <Text style={[s.segmentText, on && s.segmentTextOn]} numberOfLines={1}>{text}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -265,6 +287,11 @@ export const s = StyleSheet.create({
   optionText: { fontSize: 16, color: C.text, flexShrink: 1 },
   optionNone: { padding: 12 },
   bold: { fontWeight: '700' },
+  segments: { flexDirection: 'row', backgroundColor: '#e3e8ef', borderRadius: 10, padding: 3, gap: 3 },
+  segment: { flex: 1, minHeight: 40, paddingHorizontal: 6, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  segmentOn: { backgroundColor: '#fff' },
+  segmentText: { fontSize: 13, fontWeight: '600', color: C.muted },
+  segmentTextOn: { color: C.text },
   pill: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { fontSize: 12, fontWeight: '700' },
   empty: { color: C.muted, fontSize: 14, paddingVertical: 6 },

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BookingCard, isMoving, isOpen, isWaiting } from '@/components/booking-card';
-import { Button, Card, Empty, Msg, Screen } from '@/components/ui';
+import { Button, Card, Empty, LinkButton, Msg, Screen } from '@/components/ui';
 import { C, RADIUS } from '@/constants/theme';
 import { useCustomer } from '@/context/customer';
 
@@ -11,7 +11,6 @@ export default function Bookings() {
   if (!profile) return null;
 
   const open = bookings.filter(isOpen);
-  const closed = bookings.filter((b) => !isOpen(b));
   const stats: [string, number][] = [
     ['Bookings', bookings.length],
     ['Waiting for a truck', bookings.filter(isWaiting).length],
@@ -41,11 +40,9 @@ export default function Bookings() {
         )}
       </Card>
 
-      {closed.length > 0 ? (
-        <Card title="Past trips">
-          {closed.map((b) => <BookingCard key={b.id} booking={b} />)}
-        </Card>
-      ) : null}
+      <View style={st.more}>
+        <LinkButton title="Past trips, invoices and documents" onPress={() => router.navigate('/history')} />
+      </View>
     </Screen>
   );
 }
@@ -54,5 +51,6 @@ const st = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   stat: { flexGrow: 1, flexBasis: '45%', backgroundColor: '#fff', borderRadius: RADIUS, borderWidth: 1, borderColor: C.line, padding: 12 },
   statValue: { fontSize: 22, fontWeight: '800', color: C.text },
+  more: { alignItems: 'center' },
   statLabel: { fontSize: 12, color: C.muted, marginTop: 2 },
 });

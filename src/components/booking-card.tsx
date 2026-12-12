@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -5,10 +6,10 @@ import { Button, LinkButton, Pill, Row, s, type Tone } from '@/components/ui';
 import { C } from '@/constants/theme';
 import { useCustomer } from '@/context/customer';
 import { api } from '@/lib/api';
-import { day, rupees } from '@/lib/format';
+import { day, rupees, time12 } from '@/lib/format';
 import { TRIP_FLOW, type Booking, type TripStatus } from '@/lib/types';
 
-const STATUS: Record<TripStatus, [string, Tone]> = {
+export const STATUS: Record<TripStatus, [string, Tone]> = {
   PLANNED: ['Booked', 'plain'],
   LOADING: ['Loading', 'warn'],
   IN_TRANSIT: ['In transit', 'live'],
@@ -17,12 +18,20 @@ const STATUS: Record<TripStatus, [string, Tone]> = {
   CANCELLED: ['Cancelled', 'off'],
 };
 
+/** '13 Dec 2026, 10:30 AM' */
+export const pickupText = (b: Booking) => [day(b.date), time12(b.pickup_time)].filter(Boolean).join(', ');
+export const routeText = (b: Booking) => `${b.from} → ${b.to}`;
+/** 'Building, street, City, District district, State' */
+export const placeText = (line: string, city: string, district: string | null, state: string | null) =>
+  [line, city, district && district !== city ? `${district} district` : null, state].filter(Boolean).join(', ');
+export const openTrip = (id: string) => router.push({ pathname: '/trip/[id]', params: { id } });
+
 export const isOpen = (b: Booking) => b.status !== 'DELIVERED' && b.status !== 'CANCELLED';
 export const isWaiting = (b: Booking) => b.status === 'PLANNED' && !b.vehicle_number && !b.transporter_name;
 export const isMoving = (b: Booking) => b.status === 'LOADING' || b.status === 'IN_TRANSIT' || b.status === 'UNLOADING';
 
 /** The five steps from booked to delivered, with the ones reached filled in. */
-function Track({ status }: { status: TripStatus }) {
+export function Track({ status }: { status: TripStatus }) {
   const reached = TRIP_FLOW.indexOf(status as (typeof TRIP_FLOW)[number]);
   return (
     <View style={st.track} accessible accessibilityLabel={`Status: ${STATUS[status][0]}, step ${reached + 1} of ${TRIP_FLOW.length}`}>
@@ -69,10 +78,10 @@ export function BookingCard({ booking: b }: { booking: Booking }) {
   return (
     <View style={[s.item, b.status === 'CANCELLED' && st.cancelled]}>
       <View style={s.between}>
-        <Text style={st.meta}>{b.trip_no} · Pickup {day(b.date)}</Text>
+        <Text style={st.meta}>{b.trip_no} · Pickup {pickupText(b)}</Text>
         <Pill text={label} tone={tone} />
       </View>
-      <Text style={st.route}>{b.from} → {b.to}</Text>
+      <Text style={st.route}>{routeText(b)}</Text>
       <Row label="Goods" value={`${b.goods} · ${b.weight_t} t`} />
       <Row label="Truck" value={truck} />
       <Row label="Freight" value={b.freight ? rupees(b.freight) : 'To be confirmed'} />
@@ -89,9 +98,14 @@ export function BookingCard({ booking: b }: { booking: Booking }) {
             </View>
           </View>
         ) : (
-          <LinkButton title="Cancel booking" label={`Cancel booking ${b.trip_no}`} onPress={() => setConfirming(true)} />
+          <View style={s.between}>
+            <LinkButton title="Details and documents" label={`Details and documents for ${b.trip_no}`} onPress={() => openTrip(b.id)} />
+            <LinkButton title="Cancel booking" label={`Cancel booking ${b.trip_no}`} onPress={() => setConfirming(true)} danger />
+          </View>
         )
-      ) : null}
+      ) : (
+        <LinkButton title="Details and documents" label={`Details and documents for ${b.trip_no}`} onPress={() => openTrip(b.id)} />
+      )}
       {error ? <Text style={s.error}>{error}</Text> : null}
     </View>
   );

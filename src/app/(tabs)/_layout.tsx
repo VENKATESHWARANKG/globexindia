@@ -22,8 +22,9 @@ export default function TabsLayout() {
 
   return (
     <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: C.accentDark, tabBarInactiveTintColor: C.muted, tabBarLabelStyle: { fontWeight: '600' } }}>
-      <Tabs.Screen name="index" options={{ title: 'My bookings', tabBarIcon: icon('cube-outline'), tabBarBadge: bookings.filter(isOpen).length || undefined }} />
-      <Tabs.Screen name="book" options={{ title: 'Book a trip', tabBarIcon: icon('add-circle-outline') }} />
+      <Tabs.Screen name="index" options={{ title: 'Bookings', tabBarIcon: icon('cube-outline'), tabBarBadge: bookings.filter(isOpen).length || undefined }} />
+      <Tabs.Screen name="book" options={{ title: 'Book', tabBarIcon: icon('add-circle-outline') }} />
+      <Tabs.Screen name="history" options={{ title: 'History', tabBarIcon: icon('time-outline') }} />
       <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: icon('business-outline') }} />
     </Tabs>
   );

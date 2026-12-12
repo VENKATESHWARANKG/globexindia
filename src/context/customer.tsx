@@ -2,7 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 
 import type { Message } from '@/components/ui';
 import { api } from '@/lib/api';
-import type { Booking, Customer } from '@/lib/types';
+import type { Booking, Customer, GoodsDocument, Invoice } from '@/lib/types';
 
 type Data = {
   /** False until the saved data has been read from the phone. */
@@ -10,6 +10,8 @@ type Data = {
   mobile: string | null;
   profile: Customer | null;
   bookings: Booking[];
+  documents: GoodsDocument[];
+  invoices: Invoice[];
 };
 type Value = Data & {
   refresh: () => Promise<void>;
@@ -18,15 +20,16 @@ type Value = Data & {
   setNotice: (notice: Message) => void;
 };
 
-const EMPTY: Data = { ready: false, mobile: null, profile: null, bookings: [] };
+const EMPTY: Data = { ready: false, mobile: null, profile: null, bookings: [], documents: [], invoices: [] };
 const CustomerContext = createContext<Value>({ ...EMPTY, refresh: async () => {}, notice: null, setNotice: () => {} });
 
 /** Reads the signed-in customer and their bookings from the api. */
 async function read(): Promise<Data> {
   const mobile = await api.mobile();
   const profile = mobile ? await api.me() : null;
-  const bookings = profile ? await api.bookings() : [];
-  return { ready: true, mobile, profile, bookings };
+  if (!profile) return { ...EMPTY, ready: true, mobile };
+  const [bookings, documents, invoices] = await Promise.all([api.bookings(), api.documents(), api.invoices()]);
+  return { ready: true, mobile, profile, bookings, documents, invoices };
 }
 
 /** Everything the screens show, reloaded with refresh() after each change. */
