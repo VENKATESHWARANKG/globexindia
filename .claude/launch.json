@@ -6,6 +6,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "5173"],
       "port": 5173
+    },
+    {
+      "name": "customer-app",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd ../globexmobile/customer && npx expo start --web --port 8091"],
+      "port": 8091
     }
   ]
 }
