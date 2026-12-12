@@ -1,16 +1,21 @@
 // Data layer for the Truck Captain pages.
 //
-// There is no backend yet. A captain is a fleet company (transporter) row in the
-// shared record set that the company and customer portals also use, matched by
-// mobile number; trucks are that company's vehicles and trips are its
-// shipments. Expenses and documents are the captain's own notes and stay in a
-// separate browser store. Everything is kept for this browser session only and
-// nothing is sent anywhere.
+// A captain is a fleet company (transporter) row matched by mobile number;
+// trucks are that company's vehicles and trips are its shipments. Expenses and
+// documents are the captain's own notes.
 //
-// To connect a real backend later, replace the functions on `api` below; the
-// pages only ever call these.
+//   * With Supabase set up (js/supabase-config.js) the captain signs in with
+//     their mobile number and a password, and everything goes through the
+//     cap_* database functions (supabase/migrations/004_customer_captain.sql),
+//     which only ever touch the signed-in captain's own records.
+//   * Otherwise everything is kept in this browser tab for the session only,
+//     in the record set the company and customer pages share, and the mobile
+//     number alone signs in.
+//
+// The pages only ever call the functions on `api` below.
 
 import { db, nextStatus, setTripStatus, tripView, dayOffset } from "./company-store.js";
+import { CONFIGURED, mobileAuth, rpc } from "./supabase-client.js";
 
 export { dayOffset };
 export const VEHICLE_TYPES = {
@@ -110,12 +115,15 @@ function newVehicle(transporterId, v) {
   return db.get("vehicle", id);
 }
 
-export const api = {
-  /** Remembers the mobile number as the signed-in captain. No OTP check yet. */
+const local = {
+  /** Remembers the mobile number as the signed-in captain. No password check in the browser. */
   async signIn(mobile) {
     const state = load();
     state.session = mobile;
     save(state);
+  },
+  async signUp(mobile) {
+    return local.signIn(mobile);
   },
   async mobile() {
     return load().session;
@@ -176,7 +184,7 @@ export const api = {
       address: f.address,
       tax_number: f.tax_number || null,
     });
-    return api.me();
+    return local.me();
   },
 
   // ---- Expenses
@@ -224,9 +232,42 @@ export const api = {
       mobile_number: mobile, address: f.address, party_id: null, is_active: true,
     });
     newVehicle(id, f);
-    return api.me();
+    return local.me();
   },
 };
+
+// The same calls against Supabase. The database checks every value again.
+const note = (kind) => ({
+  list: () => rpc("cap_notes", { p_kind: kind }),
+  add: (data) => rpc("cap_add_note", { p_kind: kind, p_data: data }),
+  remove: (id) => rpc("cap_delete_note", { p_id: id }),
+});
+const expenseNotes = note("EXPENSE");
+const documentNotes = note("DOCUMENT");
+const truck = (v) => ({ ...v, vehicle_number: cleanVehicleNumber(v.vehicle_number) || fail("Enter a valid vehicle number, for example TN-09-AB-1234.") });
+const remote = {
+  signIn: (mobile, password) => mobileAuth.signIn(mobile, password),
+  signUp: (mobile, password) => mobileAuth.signUp(mobile, password),
+  mobile: () => mobileAuth.mobile(),
+  signOut: () => mobileAuth.signOut(),
+  me: () => rpc("cap_me"),
+  vehicles: () => rpc("cap_vehicles"),
+  loads: () => rpc("cap_loads"),
+  acceptLoad: (loadId, vehicleId) => rpc("cap_accept_load", { p_load: loadId, p_vehicle: Number(vehicleId) || fail("Choose one of your trucks.") }),
+  advanceTrip: (tripId) => rpc("cap_advance_trip", { p_trip: tripId }),
+  trips: () => rpc("cap_trips"),
+  updateProfile: (f) => rpc("cap_update_profile", { p: f }),
+  expenses: expenseNotes.list,
+  addExpense: expenseNotes.add,
+  deleteExpense: expenseNotes.remove,
+  documents: documentNotes.list,
+  addDocument: documentNotes.add,
+  deleteDocument: documentNotes.remove,
+  addVehicle: async (v) => rpc("cap_add_vehicle", { p: truck(v) }),
+  register: async (f) => rpc("cap_register", { p: truck(f) }),
+};
+
+export const api = CONFIGURED ? remote : local;
 
 // ------------------------------------------------------------------ Routing
 

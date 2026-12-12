@@ -42,7 +42,7 @@
     <section class="tk-card" aria-labelledby="login-title">
       <h2 id="login-title">Customer login</h2>
       <form class="tk-form" id="login-form" novalidate>
-        <p class="tk-lead">Enter your mobile number to continue.</p>
+        <p class="tk-lead" id="login-lead">Enter your mobile number to continue.</p>
         <div>
           <label for="mobile">Mobile number</label>
           <div class="tk-phone" id="phone-box">
@@ -51,9 +51,15 @@
                    placeholder="98765 43210" maxlength="11" aria-describedby="login-msg" required>
           </div>
         </div>
+        <div class="tk-field" id="password-row" hidden>
+          <label for="password">Password</label>
+          <input class="tk-input" id="password" name="password" type="password" autocomplete="current-password" maxlength="72" aria-describedby="password-hint login-msg">
+          <span class="hint" id="password-hint" hidden>At least 8 characters. You will use it with your mobile number to sign in.</span>
+        </div>
         <p class="tk-msg" id="login-msg" role="status" aria-live="polite"></p>
         <button class="btn btn-accent btn-block" type="submit">Continue</button>
-        <p class="tk-alt">New customer? Use the same form. We will ask for your company details next.</p>
+        <p class="tk-alt" id="mode-row" hidden><span id="mode-text">New here?</span> <button type="button" class="tk-link" id="mode-switch">Create an account</button></p>
+        <p class="tk-alt" data-offline-note>New customer? Use the same form. We will ask for your company details next.</p>
         <p class="tk-alt">Truck owner or driver? <a href="../trucker/login/">Truck Captain login</a></p>
       </form>
     </section>

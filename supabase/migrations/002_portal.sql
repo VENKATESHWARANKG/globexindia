@@ -1,7 +1,7 @@
 -- Company portal on the business schema (business_schema.pdf).
 --
--- Run once in the Supabase SQL editor after 001_quote_request.sql. Safe to run
--- again. It does not change or remove any existing column or row; it adds:
+-- Run in the Supabase SQL editor after 000_business_schema.sql (new projects
+-- only) and 001_quote_request.sql. Safe to run again. It does not change or remove any existing column or row; it adds:
 --
 --   1. app_user: staff who can sign in to the portal (Supabase Auth email),
 --      their role and the pages they may open.
@@ -34,11 +34,22 @@ CREATE TABLE IF NOT EXISTS app_user (
     is_active          BOOLEAN       NOT NULL DEFAULT true,
     created_at         TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
+-- The business schema already has an app_user table: add what the portal uses.
+ALTER TABLE app_user ADD COLUMN IF NOT EXISTS full_name VARCHAR(150) NOT NULL DEFAULT '';
+ALTER TABLE app_user ADD COLUMN IF NOT EXISTS role      VARCHAR(20)  NOT NULL DEFAULT 'TRIP_MANAGER'
+    CHECK (role IN ('ADMIN', 'TRIP_MANAGER', 'CAPTAIN_MANAGER', 'FLEET_MANAGER', 'ACCOUNTANT'));
+ALTER TABLE app_user ADD COLUMN IF NOT EXISTS pages     TEXT[]       NOT NULL DEFAULT '{}';
+CREATE UNIQUE INDEX IF NOT EXISTS ux_app_user_email ON app_user (lower(email));
+
+-- The one company the portal works for. Its details are edited on the Company page.
+INSERT INTO company (company_code, company_name)
+SELECT 'GE', 'GlobeExpress' WHERE NOT EXISTS (SELECT 1 FROM company);
 
 /** The signed-in portal user (matched on the verified Supabase Auth email), or no row. */
 CREATE OR REPLACE FUNCTION portal_user() RETURNS SETOF app_user
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-    SELECT * FROM app_user WHERE email = lower(auth.jwt() ->> 'email') AND is_active
+    SELECT * FROM app_user
+    WHERE COALESCE(auth.jwt() ->> 'email', '') <> '' AND lower(email) = lower(auth.jwt() ->> 'email') AND is_active
 $$;
 CREATE OR REPLACE FUNCTION portal_is_staff() RETURNS BOOLEAN
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -128,7 +139,7 @@ DECLARE
     r RECORD;
 BEGIN
     FOR r IN SELECT * FROM (VALUES
-        ('branch', NULL), ('employee', NULL), ('party', NULL), ('transporter', NULL), ('vehicle', NULL),
+        ('app_user', NULL), ('branch', NULL), ('employee', NULL), ('party', NULL), ('transporter', NULL), ('vehicle', NULL),
         ('driver', NULL), ('account_group', NULL), ('ledger', NULL), ('unit', NULL), ('tax_rate', NULL), ('item', NULL),
         ('shipment', 'shipment_date'), ('sales_order', 'order_date'), ('sales_invoice', 'invoice_date'),
         ('payment', 'voucher_date'), ('expense_voucher', 'voucher_date'), ('journal_voucher', 'voucher_date'),

@@ -6,9 +6,10 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
 export const CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 /**
- * The company portal uses Supabase when it is configured. The customer and
- * truck-captain portals stay on session-only data in this browser until they get
- * their own sign-in (phone OTP).
+ * True on the company portal when Supabase is configured: staff sign in with
+ * an email and read the tables directly. The customer and truck-captain
+ * portals also use Supabase when it is configured (see CONFIGURED), but with a
+ * mobile-number sign-in and only through the cust_* and cap_* functions.
  */
 export const ONLINE = CONFIGURED && /\/company\//.test(location.pathname);
 
@@ -49,3 +50,57 @@ export async function allRows(build) {
     if (page.length < 1000) return out;
   }
 }
+
+/** Calls a database function and returns its result, or throws a readable error. */
+export async function rpc(name, args) {
+  const sb = await client();
+  return run(sb.rpc(name, args));
+}
+
+/**
+ * Sign-in for customers and truck captains: Supabase Auth with the mobile
+ * number as the phone and a password. No SMS is sent, so the number is not
+ * verified (Supabase: phone provider on, phone confirmation off).
+ */
+const phoneOf = (mobile) => `+91${mobile}`;
+const authProblem = (error, signingUp) => {
+  const text = `${error?.code ?? ""} ${error?.message ?? ""}`.toLowerCase();
+  if (/invalid.*credentials/.test(text)) return "The mobile number or password is wrong. New here? Choose Create an account.";
+  if (/already (registered|exists)|user_already_exists|phone_exists/.test(text)) return "This number already has an account. Sign in instead.";
+  if (/weak|password should/.test(text)) return "Choose a stronger password: at least 8 characters.";
+  if (/provider|signups? (are |is )?(not allowed|disabled)|not enabled/.test(text)) return "Sign-in is not switched on yet. Please contact the office.";
+  if (/rate|too many/.test(text)) return "Too many tries. Please wait a minute and try again.";
+  if (/fetch|network/.test(text)) return "We could not reach the server. Check your connection and try again.";
+  return signingUp ? "We could not create your account. Please try again or contact the office." : "We could not sign you in. Please try again.";
+};
+export const mobileAuth = {
+  /** The signed-in 10-digit mobile number, or null (also null for a staff email sign-in). */
+  async mobile() {
+    const sb = await client();
+    const { data } = await sb.auth.getSession();
+    const digits = (data.session?.user?.phone ?? "").replace(/\D/g, "").slice(-10);
+    return /^[6-9]\d{9}$/.test(digits) ? digits : null;
+  },
+  async signIn(mobile, password) {
+    const sb = await client();
+    const { error } = await sb.auth.signInWithPassword({ phone: phoneOf(mobile), password });
+    if (error) {
+      console.error(error);
+      throw new Error(authProblem(error, false));
+    }
+  },
+  async signUp(mobile, password) {
+    const sb = await client();
+    const { data, error } = await sb.auth.signUp({ phone: phoneOf(mobile), password });
+    if (error) {
+      console.error(error);
+      throw new Error(authProblem(error, true));
+    }
+    // No session means Supabase is waiting for an SMS code: phone confirmation is still on.
+    if (!data.session) throw new Error("Your account could not be opened yet. Please contact the office.");
+  },
+  async signOut() {
+    const sb = await client();
+    await sb.auth.signOut();
+  },
+};

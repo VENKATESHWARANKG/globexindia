@@ -1,5 +1,6 @@
 import { api, guard, go, reveal } from "./trucker-api.js";
-import { wireMobileLogin } from "./mobile.js";
+import { CONFIGURED } from "./supabase-client.js";
+import { wireMobileLogin, accountFields } from "./mobile.js";
 
 // Background slideshow: a new truck every 3 seconds.
 const SLIDE_MS = 3000;
@@ -31,14 +32,15 @@ if (slides.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").
   }, SLIDE_MS);
 }
 
-// Mobile number: field validation only. There is no OTP step yet.
+// Mobile number, plus a password once the site uses the real database.
 wireMobileLogin({
   form: document.getElementById("login-form"),
   input: document.getElementById("mobile"),
   box: document.getElementById("phone-box"),
   msg: document.getElementById("login-msg"),
-  async onValid(digits) {
-    await api.signIn(digits);
+  account: CONFIGURED ? accountFields() : null,
+  async onValid(digits, password, creating) {
+    await (creating ? api.signUp(digits, password) : api.signIn(digits, password));
     // Registered captains go to the dashboard, new ones to registration.
     go((await api.me()) ? "dashboard" : "register");
   },

@@ -1,10 +1,20 @@
 // Data layer for the customer pages.
 //
-// There is no backend yet. A customer is a party row in the shared record set
-// (the same one the company and trucker portals use), matched by mobile number,
-// and a booking is a planned shipment for that party. Everything is kept for
-// this browser session only and nothing is sent anywhere.
+// A customer is a party row matched by mobile number, and a booking is a
+// planned shipment for that party, so it shows on the company Trips page and
+// to truck captains.
+//
+//   * With Supabase set up (js/supabase-config.js) the customer signs in with
+//     their mobile number and a password, and everything goes through the
+//     cust_* database functions (supabase/migrations/004_customer_captain.sql),
+//     which only ever touch the signed-in customer's own records.
+//   * Otherwise everything is kept in this browser tab for the session only,
+//     in the record set the company and trucker pages share, and the mobile
+//     number alone signs in.
+//
+// Every function here may return a promise: callers await them.
 import { db, bookTrip, setTripStatus, tripView } from "./company-store.js";
+import { CONFIGURED, mobileAuth, rpc } from "./supabase-client.js";
 
 const KEY = "globeexpress-customer"; // the signed-in customer's mobile number
 const fail = (message) => {
@@ -18,9 +28,10 @@ const party = () => {
 const mine = () => party() || fail("Please add your company details first.");
 const defaultAddress = (partyId) => db.rows("party_address").find((a) => a.party_id === partyId && a.is_default) ?? null;
 
-export const customer = {
-  /** Remembers the mobile number as the signed-in customer. No OTP check yet. */
+const local = {
+  /** Remembers the mobile number as the signed-in customer. No password check in the browser. */
   signIn: (mobile) => sessionStorage.setItem(KEY, mobile),
+  signUp: (mobile) => sessionStorage.setItem(KEY, mobile),
   signOut: () => sessionStorage.removeItem(KEY),
   mobile: () => sessionStorage.getItem(KEY),
   /** The customer's details, or null until they have been filled in. */
@@ -31,7 +42,7 @@ export const customer = {
   },
   /** Creates the customer on first use, or updates their details. */
   saveDetails(f) {
-    const mobile = customer.mobile() || fail("Please sign in first.");
+    const mobile = local.mobile() || fail("Please sign in first.");
     const values = { party_name: f.party_name, contact_person: f.contact_person, email: f.email || null, tax_number: f.tax_number || null };
     let p = party();
     if (p) db.update("party", p.party_id, values);
@@ -67,3 +78,18 @@ export const customer = {
     setTripStatus(tripId, "CANCELLED");
   },
 };
+
+// The same calls against Supabase. The database checks every value again.
+const remote = {
+  signIn: (mobile, password) => mobileAuth.signIn(mobile, password),
+  signUp: (mobile, password) => mobileAuth.signUp(mobile, password),
+  signOut: () => mobileAuth.signOut(),
+  mobile: () => mobileAuth.mobile(),
+  me: () => rpc("cust_me"),
+  saveDetails: (f) => rpc("cust_save_details", { p: f }),
+  book: (f) => rpc("cust_book", { p: { from: f.from, to: f.to, goods: f.goods, weight_kg: Math.round(f.weight_t * 1000), vehicle_type: f.vehicle_type, pickup_date: f.pickup_date, remarks: f.remarks } }),
+  bookings: () => rpc("cust_bookings"),
+  cancel: (tripId) => rpc("cust_cancel", { p_trip: tripId }),
+};
+
+export const customer = CONFIGURED ? remote : local;

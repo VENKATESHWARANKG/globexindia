@@ -20,6 +20,7 @@ const STEPS = [["Booked", "PLANNED"], ["Loading", "LOADING"], ["In transit", "IN
 const PILL = { PLANNED: ["Booked", ""], LOADING: ["Loading", "is-warn"], IN_TRANSIT: ["In transit", "is-live"], UNLOADING: ["Unloading", "is-warn"], DELIVERED: ["Delivered", "is-done"], CANCELLED: ["Cancelled", "is-off"] };
 
 let me = null;
+let mobile = "";
 
 // ------------------------------------------------------------------ Sidebar
 
@@ -46,8 +47,8 @@ window.addEventListener("hashchange", () => {
 
 // ----------------------------------------------------------------- Bookings
 
-function renderBookings() {
-  const trips = customer.bookings();
+async function renderBookings() {
+  const trips = await customer.bookings();
   const open = trips.filter((t) => !["DELIVERED", "CANCELLED"].includes(t.status));
   $("hello-sub").textContent = `${me.party_name} · ${me.party_code}`;
   $("stat-all").textContent = trips.length;
@@ -98,15 +99,16 @@ function renderBookings() {
         const cancel = el("button", "Cancel booking", "tk-link");
         cancel.type = "button";
         cancel.setAttribute("aria-label", `Cancel booking ${t.trip_no}`);
-        cancel.addEventListener("click", () => {
+        cancel.addEventListener("click", async () => {
           if (!confirm(`Cancel booking ${t.trip_no}, ${t.from} to ${t.to}?`)) return;
+          cancel.disabled = true;
           try {
-            customer.cancel(t.id);
+            await customer.cancel(t.id);
             setMsg($("bookings-msg"), `Booking ${t.trip_no} cancelled.`, "ok");
           } catch (error) {
             setMsg($("bookings-msg"), error.message, "error");
           }
-          renderBookings();
+          await renderBookings().catch((error) => setMsg($("bookings-msg"), error.message, "error"));
         });
         card.append(cancel);
       }
@@ -125,7 +127,7 @@ const resetBookDate = () => {
   bookForm.elements.pickup_date.value = dayOffset(1);
 };
 resetBookDate();
-bookForm.addEventListener("submit", (event) => {
+bookForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   setMsg($("book-msg"), "", "");
   const firstBad = validate(bookForm);
@@ -138,8 +140,10 @@ bookForm.addEventListener("submit", (event) => {
     setMsg($("book-msg"), "Please fix the highlighted fields.", "error");
     return firstBad.focus();
   }
+  const send = bookForm.querySelector('[type="submit"]');
+  send.disabled = true;
   try {
-    const trip = customer.book({
+    const trip = await customer.book({
       from: { city: f.from_city.value.trim(), line: f.from_line.value.trim() },
       to: { city: f.to_city.value.trim(), line: f.to_line.value.trim() },
       goods: f.goods.value.trim(),
@@ -150,11 +154,13 @@ bookForm.addEventListener("submit", (event) => {
     });
     bookForm.reset();
     resetBookDate();
-    renderBookings();
+    await renderBookings();
     setMsg($("bookings-msg"), `Booked: ${trip.trip_no}, ${trip.from} to ${trip.to}. Our trip desk will assign a truck and confirm the rate.`, "ok");
     location.hash = "bookings";
   } catch (error) {
     setMsg($("book-msg"), error.message, "error");
+  } finally {
+    send.disabled = false;
   }
 });
 
@@ -163,7 +169,7 @@ bookForm.addEventListener("submit", (event) => {
 const detailsForm = $("details-form");
 wire(detailsForm);
 function fillDetails() {
-  $("d-mobile").value = formatMobile(customer.mobile());
+  $("d-mobile").value = formatMobile(mobile);
   if (!me) {
     $("details-title").textContent = "Welcome to GlobeExpress";
     $("details-sub").textContent = "Tell us who you are. It takes a minute, and you only do it once.";
@@ -176,7 +182,7 @@ function fillDetails() {
   for (const name of ["party_name", "contact_person", "city", "email", "tax_number"]) detailsForm.elements[name].value = me[name] ?? "";
 }
 detailsForm.addEventListener("input", () => setMsg($("details-msg"), "", ""));
-detailsForm.addEventListener("submit", (event) => {
+detailsForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const firstBad = validate(detailsForm);
   if (firstBad) {
@@ -185,20 +191,23 @@ detailsForm.addEventListener("submit", (event) => {
   }
   const f = detailsForm.elements;
   const first = !me;
+  $("details-submit").disabled = true;
   try {
-    customer.saveDetails({
+    await customer.saveDetails({
       party_name: f.party_name.value.trim(),
       contact_person: f.contact_person.value.trim(),
       city: f.city.value.trim(),
       email: f.email.value.trim().toLowerCase(),
       tax_number: f.tax_number.value.trim().toUpperCase(),
     });
+    me = await customer.me();
+    fillDetails();
+    await renderBookings();
   } catch (error) {
     return setMsg($("details-msg"), error.message, "error");
+  } finally {
+    $("details-submit").disabled = false;
   }
-  me = customer.me();
-  fillDetails();
-  renderBookings();
   if (first) location.hash = "book";
   else setMsg($("details-msg"), "Details saved.", "ok");
   showView();
@@ -206,17 +215,24 @@ detailsForm.addEventListener("submit", (event) => {
 
 // --------------------------------------------------------------------- Start
 
-$("sign-out").addEventListener("click", () => {
-  customer.signOut();
+$("sign-out").addEventListener("click", async () => {
+  await customer.signOut();
   location.assign("../");
 });
 
-if (!customer.mobile()) location.replace("../");
-else {
-  $("user-mobile").textContent = formatMobile(customer.mobile());
-  me = customer.me();
-  fillDetails();
-  if (me) renderBookings();
-  showView();
+try {
+  mobile = await customer.mobile();
+  if (!mobile) location.replace("../");
+  else {
+    $("user-mobile").textContent = formatMobile(mobile);
+    me = await customer.me();
+    fillDetails();
+    if (me) await renderBookings();
+    showView();
+    document.body.classList.remove("tk-wait");
+  }
+} catch (error) {
+  console.error(error);
+  document.querySelector("main").replaceChildren(el("p", "We could not load this page. Please refresh.", "tk-empty"));
   document.body.classList.remove("tk-wait");
 }
