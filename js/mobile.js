@@ -1,6 +1,6 @@
 // Mobile number login shared by the captain and customer login pages. With
 // Supabase set up it also takes a password; without it the number alone signs
-// in (kept in this browser tab only). There is no OTP step.
+// in (kept in this browser). There is no OTP step.
 
 /** The 10 digits of what was typed, accepting a pasted +91 or leading 0. */
 export const digitsOf = (value) => {

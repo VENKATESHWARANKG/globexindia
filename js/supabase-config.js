@@ -2,8 +2,8 @@
 // pages, the customer portal, the truck captain portal and the website's quote
 // form.
 //
-// Leave both empty to keep the data in this browser tab for the current session
-// only (each tab then has its own data and nothing is shared between people).
+// Leave both empty to keep the data in this browser's localStorage (it stays
+// across tabs and restarts, but nothing is shared between people or devices).
 //
 // To use a Supabase project:
 //   1. In the Supabase SQL editor, run in order (000 only on a new, empty project):

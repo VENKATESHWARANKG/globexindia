@@ -4,27 +4,31 @@
 //   * Supabase, for the company portal once js/supabase-config.js is filled in.
 //     Rows are read into memory when a page opens (db.ready()) and every change
 //     is written to Supabase first, then to that copy. Writes return promises.
-//   * This browser's sessionStorage. Used before Supabase is set up, and by the
+//   * This browser's localStorage. Used before Supabase is set up, and by the
 //     customer and truck-captain portals. It starts empty, holds only what is
-//     added, and is cleared when the browser session (the tab) ends. Writes
-//     are immediate (callers may still await them).
+//     added, and stays in this browser across tabs and restarts until it is
+//     cleared. Writes are immediate (callers may still await them).
+//
+// The Supabase calls are commented out for now (see supabase-client.js), so
+// only the browser backend runs.
 import { TABLES, ROLES, FINANCE_PAGES } from "./company-schema.js";
-import { ONLINE, client, run, allRows } from "./supabase-client.js";
+import { ONLINE } from "./supabase-client.js";
+// import { ONLINE, client, run, allRows } from "./supabase-client.js";
 
 export { ONLINE };
 
 // One shared record set for the company, customer and trucker portals.
-const KEY = "globeexpress-data-v2";
+const KEY = "globeexpress-data-v3";
 
-// Earlier versions kept records (including sample rows) in localStorage, which
-// outlives the session. Remove whatever they left behind.
-for (const old of ["globeexpress-data-v2", "globeexpress-finance-v1", "globeexpress-trucker", "globeexpress-customer"]) {
+// Earlier versions kept sample rows under these keys. Remove whatever they left behind.
+for (const old of ["globeexpress-data-v2", "globeexpress-finance-v1"]) {
   localStorage.removeItem(old);
+  sessionStorage.removeItem(old);
 }
 
 function load() {
   try {
-    const state = JSON.parse(sessionStorage.getItem(KEY));
+    const state = JSON.parse(localStorage.getItem(KEY));
     if (state?.data) return state;
   } catch {
     /* fall through to an empty record set */
@@ -37,7 +41,7 @@ function load() {
   }
   return { session: null, data, seq };
 }
-const save = (state) => sessionStorage.setItem(KEY, JSON.stringify(state));
+const save = (state) => localStorage.setItem(KEY, JSON.stringify(state));
 
 // ------------------------------------------------------------ Supabase copy
 
@@ -64,20 +68,21 @@ const toDb = (table, values) => {
   return out;
 };
 
-async function loadRemote() {
-  const sb = await client();
-  const { data } = await sb.auth.getSession();
-  const email = data.session?.user?.email?.toLowerCase();
-  if (!email) {
-    remote.data = null;
-    remote.user = null;
-    return;
-  }
-  const names = Object.keys(TABLES);
-  const rows = await Promise.all(names.map((t) => allRows(() => sb.from(t).select("*").order(TABLES[t].pk))));
-  remote.data = Object.fromEntries(names.map((t, i) => [t, rows[i].map((r) => fromDb(t, r))]));
-  remote.user = remote.data.app_user.find((u) => u.email?.toLowerCase() === email && u.is_active) ?? null;
-}
+// API call switched off: the site keeps its data in this browser (localStorage).
+// async function loadRemote() {
+//   const sb = await client();
+//   const { data } = await sb.auth.getSession();
+//   const email = data.session?.user?.email?.toLowerCase();
+//   if (!email) {
+//     remote.data = null;
+//     remote.user = null;
+//     return;
+//   }
+//   const names = Object.keys(TABLES);
+//   const rows = await Promise.all(names.map((t) => allRows(() => sb.from(t).select("*").order(TABLES[t].pk))));
+//   remote.data = Object.fromEntries(names.map((t, i) => [t, rows[i].map((r) => fromDb(t, r))]));
+//   remote.user = remote.data.app_user.find((u) => u.email?.toLowerCase() === email && u.is_active) ?? null;
+// }
 
 /** Runs f on a value, or after it when it is a promise. Keeps the browser backend synchronous. */
 const then = (value, f) => (value && typeof value.then === "function" ? value.then(f) : f(value));
@@ -98,7 +103,7 @@ export const session = {
    * While there are no users yet, the first email to sign in becomes the admin.
    */
   signIn(email, password) {
-    if (ONLINE) return signInRemote(email, password);
+    // if (ONLINE) return signInRemote(email, password);
     const state = load();
     if (state.data.app_user.length === 0) {
       const id = (state.seq.app_user = (state.seq.app_user ?? 0) + 1);
@@ -112,28 +117,29 @@ export const session = {
     return user;
   },
   signOut() {
-    if (ONLINE) {
-      remote.user = remote.data = null;
-      return client().then((sb) => sb.auth.signOut());
-    }
+    // if (ONLINE) {
+    //   remote.user = remote.data = null;
+    //   return client().then((sb) => sb.auth.signOut());
+    // }
     const state = load();
     state.session = null;
     save(state);
   },
 };
 
-async function signInRemote(email, password) {
-  const sb = await client();
-  const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(error.status === 400 ? "The email or password is wrong." : error.message);
-  // The Supabase Auth account must also be an active user on the Users page.
-  const user = (await run(sb.from("app_user").select("*").ilike("email", email).limit(1)))[0];
-  if (!user?.is_active) {
-    await sb.auth.signOut();
-    throw new Error(user ? "This user has been switched off. Ask an admin." : "No user has this email. Ask an admin to add you.");
-  }
-  return user;
-}
+// API call switched off: the site keeps its data in this browser (localStorage).
+// async function signInRemote(email, password) {
+//   const sb = await client();
+//   const { error } = await sb.auth.signInWithPassword({ email, password });
+//   if (error) throw new Error(error.status === 400 ? "The email or password is wrong." : error.message);
+//   // The Supabase Auth account must also be an active user on the Users page.
+//   const user = (await run(sb.from("app_user").select("*").ilike("email", email).limit(1)))[0];
+//   if (!user?.is_active) {
+//     await sb.auth.signOut();
+//     throw new Error(user ? "This user has been switched off. Ask an admin." : "No user has this email. Ask an admin to add you.");
+//   }
+//   return user;
+// }
 
 /** Table names a user may open. */
 export function pagesFor(user) {
@@ -151,22 +157,23 @@ export function visibleRows(user, table) {
 export const db = {
   /** Loads the rows from Supabase (company portal) once per page. Nothing to do in the browser. */
   ready() {
-    if (!ONLINE) return Promise.resolve();
-    return (remote.loading ??= loadRemote());
+    return Promise.resolve();
+    // if (!ONLINE) return Promise.resolve();
+    // return (remote.loading ??= loadRemote());
   },
   rows: (table) => (ONLINE ? remote.data?.[table] : load().data[table]) ?? [],
   get: (table, id) => db.rows(table).find((r) => r[TABLES[table].pk] === id) ?? null,
   /** Adds a row and returns its id (a promise with Supabase). */
   insert(table, values) {
-    if (ONLINE) {
-      return client()
-        .then((sb) => run(sb.from(table).insert(toDb(table, values)).select().single()))
-        .then((row) => {
-          const saved = fromDb(table, row);
-          remote.data[table].push(saved);
-          return saved[TABLES[table].pk];
-        });
-    }
+    // if (ONLINE) {
+    //   return client()
+    //     .then((sb) => run(sb.from(table).insert(toDb(table, values)).select().single()))
+    //     .then((row) => {
+    //       const saved = fromDb(table, row);
+    //       remote.data[table].push(saved);
+    //       return saved[TABLES[table].pk];
+    //     });
+    // }
     const state = load();
     const id = (state.seq[table] = (state.seq[table] ?? 0) + 1);
     state.data[table].push({ [TABLES[table].pk]: id, ...values });
@@ -174,16 +181,16 @@ export const db = {
     return id;
   },
   update(table, id, values) {
-    if (ONLINE) {
-      const pk = TABLES[table].pk;
-      return client()
-        .then((sb) => run(sb.from(table).update(toDb(table, values)).eq(pk, id).select().single()))
-        .then((row) => {
-          const list = remote.data[table];
-          const i = list.findIndex((r) => r[pk] === id);
-          if (i >= 0) list[i] = fromDb(table, row);
-        });
-    }
+    // if (ONLINE) {
+    //   const pk = TABLES[table].pk;
+    //   return client()
+    //     .then((sb) => run(sb.from(table).update(toDb(table, values)).eq(pk, id).select().single()))
+    //     .then((row) => {
+    //       const list = remote.data[table];
+    //       const i = list.findIndex((r) => r[pk] === id);
+    //       if (i >= 0) list[i] = fromDb(table, row);
+    //     });
+    // }
     const state = load();
     const row = state.data[table].find((r) => r[TABLES[table].pk] === id);
     if (!row) throw new Error("That record no longer exists.");
@@ -207,7 +214,7 @@ export const db = {
   remove(table, id) {
     const { blocking, cascading } = db.references(table, id);
     if (blocking.length) throw new Error("This record is still in use.");
-    if (ONLINE) return removeRemote(table, id, cascading);
+    // if (ONLINE) return removeRemote(table, id, cascading);
     for (const child of cascading) {
       for (const row of db.rows(child.table).filter((r) => r[child.column] === id)) {
         db.remove(child.table, row[TABLES[child.table].pk]);
@@ -217,24 +224,25 @@ export const db = {
     state.data[table] = state.data[table].filter((r) => r[TABLES[table].pk] !== id);
     save(state);
   },
-  /** Clears everything kept in this browser session, for all three portals. Everyone is signed out. */
+  /** Clears everything kept in this browser, for all three portals. Everyone is signed out. */
   reset() {
-    for (const key of Object.keys(sessionStorage)) if (key.startsWith("globeexpress-")) sessionStorage.removeItem(key);
+    for (const key of Object.keys(localStorage)) if (key.startsWith("globeexpress-")) localStorage.removeItem(key);
   },
 };
 
-async function removeRemote(table, id, cascading) {
-  for (const child of cascading) {
-    for (const row of db.rows(child.table).filter((r) => r[child.column] === id)) {
-      await db.remove(child.table, row[TABLES[child.table].pk]);
-    }
-  }
-  const pk = TABLES[table].pk;
-  const sb = await client();
-  const gone = await run(sb.from(table).delete().eq(pk, id).select(pk));
-  if (!gone.length) throw new Error("This record could not be deleted. You may not have permission.");
-  remote.data[table] = remote.data[table].filter((r) => r[pk] !== id);
-}
+// API call switched off: the site keeps its data in this browser (localStorage).
+// async function removeRemote(table, id, cascading) {
+//   for (const child of cascading) {
+//     for (const row of db.rows(child.table).filter((r) => r[child.column] === id)) {
+//       await db.remove(child.table, row[TABLES[child.table].pk]);
+//     }
+//   }
+//   const pk = TABLES[table].pk;
+//   const sb = await client();
+//   const gone = await run(sb.from(table).delete().eq(pk, id).select(pk));
+//   if (!gone.length) throw new Error("This record could not be deleted. You may not have permission.");
+//   remote.data[table] = remote.data[table].filter((r) => r[pk] !== id);
+// }
 
 /** YYYY-MM-DD for today plus `days`, in local time. */
 export function dayOffset(days = 0) {

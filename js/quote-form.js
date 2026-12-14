@@ -3,7 +3,7 @@
 // quote_request table (the public may only add rows, not read them); otherwise
 // it is kept in this browser for the current session.
 import { db } from "./company-store.js";
-import { CONFIGURED, client, run } from "./supabase-client.js";
+// import { CONFIGURED, client, run } from "./supabase-client.js";
 
 const MESSAGES = {
   contact_name: "Enter your name.",
@@ -79,11 +79,12 @@ function buildRow(form) {
 }
 
 async function saveQuote(row) {
-  if (CONFIGURED) {
-    const sb = await client();
-    await run(sb.from("quote_request").insert({ ...row, source: "WEBSITE", status: "NEW" }));
-    return;
-  }
+  // API call switched off: the enquiry is kept in this browser as a lead.
+  // if (CONFIGURED) {
+  //   const sb = await client();
+  //   await run(sb.from("quote_request").insert({ ...row, source: "WEBSITE", status: "NEW" }));
+  //   return;
+  // }
   db.insert("quote_request", { ...row, source: "WEBSITE", status: "NEW", quoted_amount: null, assigned_to_id: null, shipment_id: null, remarks: null });
 }
 

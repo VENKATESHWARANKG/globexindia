@@ -118,7 +118,7 @@ function buildSidebar() {
     side.append(el("div", "Connected to your Supabase database.", "co-foot"));
     return;
   }
-  const foot = el("div", "Kept in this browser tab only, and cleared when it is closed. ", "co-foot");
+  const foot = el("div", "Kept in this browser until you clear it. ", "co-foot");
   const reset = el("button", "Clear data now", "tk-link");
   reset.type = "button";
   reset.addEventListener("click", () => {

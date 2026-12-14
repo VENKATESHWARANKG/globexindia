@@ -7,14 +7,14 @@
 //     payment, payment_allocation, expense_voucher, ledger, ledger_entry ...).
 //     Documents are written by the fin_* functions in
 //     supabase/migrations/003_finance.sql, which post the ledger in one transaction.
-//   * This browser (sessionStorage), otherwise. The same posting rules are
+//   * This browser (localStorage), otherwise. The same posting rules are
 //     applied here so the pages can be used before the database is connected.
-//     The books start empty and are cleared when the browser session ends.
+//     The books start empty and stay in this browser until they are cleared.
 //
 // Every page reads one snapshot() and calls a create/cancel function to write.
 // Both backends return the same shapes, so the pages do not care which is used.
 import { db as portalDb, dayOffset, ONLINE } from "./company-store.js";
-import { client, run, allRows } from "./supabase-client.js";
+// import { client, run, allRows } from "./supabase-client.js";
 
 export const MODE = ONLINE ? "supabase" : "local";
 
@@ -73,127 +73,128 @@ const posted = (status) => (status === "CANCELLED" ? "CANCELLED" : "POSTED");
 const SOURCE = { SALES_INVOICE: "sales_invoice", RECEIPT: "payment", PAYMENT: "payment", CONTRA: "payment", EXPENSE: "expense_voucher", JOURNAL: "journal_voucher" };
 const NATURE_ORDER = ["CAPITAL", "LIABILITY", "ASSET", "INCOME", "EXPENSE"];
 
-const supabaseBackend = {
-  // The portal sign-in is the Supabase sign-in, so finance needs no separate one.
-  async session() {
-    const { data } = await (await client()).auth.getSession();
-    return data.session?.user ?? null;
-  },
-  async signIn(email, password) {
-    const { error } = await (await client()).auth.signInWithPassword({ email, password });
-    if (error) throw new Error(error.message);
-  },
-  async signOut() {
-    await (await client()).auth.signOut();
-  },
-  async snapshot() {
-    const c = await client();
-    const all = (table, order) => allRows(() => c.from(table).select("*").order(order));
-    const [items, groups, ledgers, orders, orderItems, invoices, invoiceItems, payments, allocations, expenses, expenseLines, entries] = await Promise.all([
-      all("item", "item_id"), all("account_group", "group_id"), all("ledger", "ledger_id"),
-      all("sales_order", "sales_order_id"), all("sales_order_item", "so_item_id"),
-      all("sales_invoice", "sales_invoice_id"), all("sales_invoice_item", "si_item_id"),
-      all("payment", "payment_id"), all("payment_allocation", "allocation_id"),
-      all("expense_voucher", "expense_voucher_id"), all("expense_voucher_line", "line_id"),
-      all("ledger_entry", "entry_id"),
-    ]);
-    const parties = portalDb.rows("party");
-    const itemCode = new Map(items.map((i) => [i.item_id, i.item_code]));
-    const partyOfLedger = new Map(parties.filter((p) => p.ledger_id).map((p) => [p.ledger_id, p.party_id]));
-    const ledgerType = new Map(ledgers.map((l) => [l.ledger_id, l.ledger_type]));
-    const today = dayOffset(0);
-    const n = (v) => Number(v ?? 0);
-
-    const firstLine = new Map();
-    for (const l of orderItems) if (!firstLine.has(l.sales_order_id) || l.line_no < firstLine.get(l.sales_order_id).line_no) firstLine.set(l.sales_order_id, l);
-    const invoiceStatus = new Map(invoices.map((i) => [i.sales_invoice_id, i.status]));
-    const expenseLine = new Map();
-    for (const l of expenseLines) if (!expenseLine.has(l.expense_voucher_id)) expenseLine.set(l.expense_voucher_id, l);
-    const receipts = payments.filter((p) => p.payment_type === "RECEIPT");
-
-    // One row per posted document, built from its ledger entries (for "recent entries").
-    const vouchers = new Map();
-    const shapedEntries = entries.map((e) => {
-      const key = `${e.voucher_type}:${e.voucher_id}`;
-      if (!vouchers.has(key)) {
-        vouchers.set(key, { voucher_id: key, seq: e.entry_id, voucher_no: e.voucher_no, voucher_type: e.voucher_type, voucher_date: e.entry_date, branch_id: e.branch_id, narration: e.narration, source_table: SOURCE[e.voucher_type] ?? null, source_id: e.voucher_id, is_cancelled: false });
-      }
-      return { entry_id: e.entry_id, voucher_id: key, ledger_id: e.ledger_id, debit: n(e.debit), credit: n(e.credit), shipment_id: e.shipment_id ?? null,
-        voucher_no: e.voucher_no, voucher_type: e.voucher_type, voucher_date: e.entry_date, fy: fyOf(e.entry_date), branch_id: e.branch_id, narration: e.narration,
-        source_table: SOURCE[e.voucher_type] ?? null, source_id: e.voucher_id };
-    });
-
-    return shape({
-      branches: portalDb.rows("branch"), parties, addresses: portalDb.rows("party_address"), shipments: portalDb.rows("shipment"),
-      groups: groups.map((g) => ({ ...g, sort_order: NATURE_ORDER.indexOf(g.nature) * 1000 + g.group_id })).sort((a, b) => a.sort_order - b.sort_order),
-      ledgers: ledgers.map((l) => ({
-        ledger_id: l.ledger_id, ledger_name: l.ledger_name, group_id: l.group_id, party_id: partyOfLedger.get(l.ledger_id) ?? null, branch_id: l.branch_id,
-        system_code: l.system_code ?? null, ledger_type: l.ledger_type, opening_balance: n(l.opening_balance), opening_side: l.opening_dr_cr === "C" ? "CR" : "DR",
-        bank_account_no: l.account_number, bank_ifsc: l.ifsc_code, is_active: l.is_active !== false, created_at: l.created_at,
-      })),
-      orders: orders.map((o) => {
-        const line = firstLine.get(o.sales_order_id);
-        return {
-          sales_order_id: o.sales_order_id, order_no: o.order_no, order_date: o.order_date, branch_id: o.branch_id, party_id: o.customer_id, customer_ref: o.customer_ref_no,
-          from_city: o.from_city, to_city: o.to_city, vehicle_type: o.vehicle_type, goods_description: o.goods_description, rate_basis: o.rate_basis ?? "TRIP",
-          rate: n(line?.rate ?? o.sub_total), quantity: n(line?.qty ?? 1), amount: n(o.sub_total), advance_terms: o.payment_terms, valid_until: o.valid_until,
-          status: ORDER_IN[o.status] ?? "OPEN", remarks: o.remarks, created_at: o.created_at,
-        };
-      }),
-      invoices: invoices.map((i) => {
-        const balance = r2(n(i.grand_total) - n(i.received_amount) - n(i.returned_amount));
-        return {
-          invoice_id: i.sales_invoice_id, invoice_no: i.invoice_no, invoice_date: i.invoice_date, due_date: i.due_date ?? i.invoice_date, fy: fyOf(i.invoice_date),
-          branch_id: i.branch_id, party_id: i.customer_id, sales_order_id: i.sales_order_id, place_of_supply: i.place_of_supply, gst_mode: i.gst_mode ?? (n(i.cgst_amount) + n(i.igst_amount) > 0 ? "FCM12" : "RCM"),
-          taxable_amount: n(i.taxable_amount), cgst_amount: n(i.cgst_amount), sgst_amount: n(i.sgst_amount), igst_amount: n(i.igst_amount), round_off: n(i.round_off),
-          total_amount: n(i.grand_total), status: posted(i.status), remarks: i.remarks, created_at: i.created_at,
-          received_amount: n(i.received_amount), balance, days_overdue: Math.max(0, Math.round((new Date(today) - new Date(i.due_date ?? i.invoice_date)) / 86400000)),
-        };
-      }),
-      lines: invoiceItems.map((l) => ({
-        line_id: l.si_item_id, invoice_id: l.sales_invoice_id, shipment_id: l.shipment_id ?? null, line_type: itemCode.get(l.item_id) ?? "OTHER",
-        description: l.description ?? "", sac_code: "996791", quantity: n(l.qty), rate: n(l.rate), amount: n(l.taxable_amount), is_active: invoiceStatus.get(l.sales_invoice_id) !== "CANCELLED",
-      })),
-      receipts: receipts.map((r) => ({
-        receipt_id: r.payment_id, receipt_no: r.voucher_no, receipt_date: r.voucher_date, branch_id: r.branch_id, party_id: r.party_id, mode: r.payment_mode,
-        deposit_ledger_id: r.to_ledger_id, amount: n(r.amount), tds_amount: n(r.tds_amount), reference_no: r.reference_no ?? r.cheque_no, reference_date: r.cheque_date,
-        status: posted(r.status), remarks: r.narration, created_at: r.created_at,
-      })),
-      allocations: allocations.filter((a) => a.sales_invoice_id).map((a) => ({ allocation_id: a.allocation_id, receipt_id: a.payment_id, invoice_id: a.sales_invoice_id, amount: n(a.allocated_amount) })),
-      // Payments made: money paid to anyone (payment, type PAYMENT) and expenses (expense_voucher).
-      payments: [
-        ...payments.filter((p) => p.payment_type === "PAYMENT").map((p) => ({
-          payment_id: `payment:${p.payment_id}`, cancel_table: "payment", cancel_id: p.payment_id,
-          payment_no: p.voucher_no, payment_date: p.voucher_date, branch_id: p.branch_id, paid_from_ledger_id: p.from_ledger_id, paid_to_ledger_id: p.to_ledger_id,
-          shipment_id: p.shipment_id ?? null, mode: p.payment_mode, amount: n(p.amount), reference_no: p.reference_no ?? p.cheque_no, status: posted(p.status), remarks: p.narration, created_at: p.created_at,
-        })),
-        ...expenses.map((x) => ({
-          payment_id: `expense_voucher:${x.expense_voucher_id}`, cancel_table: "expense_voucher", cancel_id: x.expense_voucher_id,
-          payment_no: x.voucher_no, payment_date: x.voucher_date, branch_id: x.branch_id, paid_from_ledger_id: x.paid_from_ledger_id, paid_to_ledger_id: expenseLine.get(x.expense_voucher_id)?.expense_ledger_id ?? null,
-          shipment_id: x.shipment_id ?? null, mode: ledgerType.get(x.paid_from_ledger_id) === "CASH" ? "CASH" : "BANK_TRANSFER", amount: n(x.total_amount), reference_no: x.paid_to,
-          status: posted(x.status), remarks: x.narration, created_at: x.created_at,
-        })),
-      ],
-      entries: shapedEntries,
-      vouchers: [...vouchers.values()],
-    });
-  },
-  createInvoice: async (p) => run((await client()).rpc("fin_create_invoice", { p })),
-  createReceipt: async (p) => run((await client()).rpc("fin_create_receipt", { p })),
-  createPayment: async (p) => run((await client()).rpc("fin_create_payment", { p })),
-  /** table: sales_invoice, payment_receipt (a receipt), or the cancel_table of a payment made. */
-  cancel: async (table, id) => run((await client()).rpc("fin_cancel", { p_table: table === "payment_receipt" ? "payment" : table, p_id: id })),
-  async saveOrder(values, id) {
-    const { advance_terms, status, ...rest } = values;
-    const p = { ...rest, payment_terms: advance_terms, status: ORDER_OUT[status] ?? "CONFIRMED" };
-    return run((await client()).rpc("fin_save_order", { p, p_id: id ?? null }));
-  },
-  saveLedger: async (values, id) => run((await client()).rpc("fin_save_ledger", { p: values, p_id: id ?? null })),
-};
+// API call switched off: the site keeps its data in this browser (localStorage).
+// const supabaseBackend = {
+//   // The portal sign-in is the Supabase sign-in, so finance needs no separate one.
+//   async session() {
+//     const { data } = await (await client()).auth.getSession();
+//     return data.session?.user ?? null;
+//   },
+//   async signIn(email, password) {
+//     const { error } = await (await client()).auth.signInWithPassword({ email, password });
+//     if (error) throw new Error(error.message);
+//   },
+//   async signOut() {
+//     await (await client()).auth.signOut();
+//   },
+//   async snapshot() {
+//     const c = await client();
+//     const all = (table, order) => allRows(() => c.from(table).select("*").order(order));
+//     const [items, groups, ledgers, orders, orderItems, invoices, invoiceItems, payments, allocations, expenses, expenseLines, entries] = await Promise.all([
+//       all("item", "item_id"), all("account_group", "group_id"), all("ledger", "ledger_id"),
+//       all("sales_order", "sales_order_id"), all("sales_order_item", "so_item_id"),
+//       all("sales_invoice", "sales_invoice_id"), all("sales_invoice_item", "si_item_id"),
+//       all("payment", "payment_id"), all("payment_allocation", "allocation_id"),
+//       all("expense_voucher", "expense_voucher_id"), all("expense_voucher_line", "line_id"),
+//       all("ledger_entry", "entry_id"),
+//     ]);
+//     const parties = portalDb.rows("party");
+//     const itemCode = new Map(items.map((i) => [i.item_id, i.item_code]));
+//     const partyOfLedger = new Map(parties.filter((p) => p.ledger_id).map((p) => [p.ledger_id, p.party_id]));
+//     const ledgerType = new Map(ledgers.map((l) => [l.ledger_id, l.ledger_type]));
+//     const today = dayOffset(0);
+//     const n = (v) => Number(v ?? 0);
+//
+//     const firstLine = new Map();
+//     for (const l of orderItems) if (!firstLine.has(l.sales_order_id) || l.line_no < firstLine.get(l.sales_order_id).line_no) firstLine.set(l.sales_order_id, l);
+//     const invoiceStatus = new Map(invoices.map((i) => [i.sales_invoice_id, i.status]));
+//     const expenseLine = new Map();
+//     for (const l of expenseLines) if (!expenseLine.has(l.expense_voucher_id)) expenseLine.set(l.expense_voucher_id, l);
+//     const receipts = payments.filter((p) => p.payment_type === "RECEIPT");
+//
+//     // One row per posted document, built from its ledger entries (for "recent entries").
+//     const vouchers = new Map();
+//     const shapedEntries = entries.map((e) => {
+//       const key = `${e.voucher_type}:${e.voucher_id}`;
+//       if (!vouchers.has(key)) {
+//         vouchers.set(key, { voucher_id: key, seq: e.entry_id, voucher_no: e.voucher_no, voucher_type: e.voucher_type, voucher_date: e.entry_date, branch_id: e.branch_id, narration: e.narration, source_table: SOURCE[e.voucher_type] ?? null, source_id: e.voucher_id, is_cancelled: false });
+//       }
+//       return { entry_id: e.entry_id, voucher_id: key, ledger_id: e.ledger_id, debit: n(e.debit), credit: n(e.credit), shipment_id: e.shipment_id ?? null,
+//         voucher_no: e.voucher_no, voucher_type: e.voucher_type, voucher_date: e.entry_date, fy: fyOf(e.entry_date), branch_id: e.branch_id, narration: e.narration,
+//         source_table: SOURCE[e.voucher_type] ?? null, source_id: e.voucher_id };
+//     });
+//
+//     return shape({
+//       branches: portalDb.rows("branch"), parties, addresses: portalDb.rows("party_address"), shipments: portalDb.rows("shipment"),
+//       groups: groups.map((g) => ({ ...g, sort_order: NATURE_ORDER.indexOf(g.nature) * 1000 + g.group_id })).sort((a, b) => a.sort_order - b.sort_order),
+//       ledgers: ledgers.map((l) => ({
+//         ledger_id: l.ledger_id, ledger_name: l.ledger_name, group_id: l.group_id, party_id: partyOfLedger.get(l.ledger_id) ?? null, branch_id: l.branch_id,
+//         system_code: l.system_code ?? null, ledger_type: l.ledger_type, opening_balance: n(l.opening_balance), opening_side: l.opening_dr_cr === "C" ? "CR" : "DR",
+//         bank_account_no: l.account_number, bank_ifsc: l.ifsc_code, is_active: l.is_active !== false, created_at: l.created_at,
+//       })),
+//       orders: orders.map((o) => {
+//         const line = firstLine.get(o.sales_order_id);
+//         return {
+//           sales_order_id: o.sales_order_id, order_no: o.order_no, order_date: o.order_date, branch_id: o.branch_id, party_id: o.customer_id, customer_ref: o.customer_ref_no,
+//           from_city: o.from_city, to_city: o.to_city, vehicle_type: o.vehicle_type, goods_description: o.goods_description, rate_basis: o.rate_basis ?? "TRIP",
+//           rate: n(line?.rate ?? o.sub_total), quantity: n(line?.qty ?? 1), amount: n(o.sub_total), advance_terms: o.payment_terms, valid_until: o.valid_until,
+//           status: ORDER_IN[o.status] ?? "OPEN", remarks: o.remarks, created_at: o.created_at,
+//         };
+//       }),
+//       invoices: invoices.map((i) => {
+//         const balance = r2(n(i.grand_total) - n(i.received_amount) - n(i.returned_amount));
+//         return {
+//           invoice_id: i.sales_invoice_id, invoice_no: i.invoice_no, invoice_date: i.invoice_date, due_date: i.due_date ?? i.invoice_date, fy: fyOf(i.invoice_date),
+//           branch_id: i.branch_id, party_id: i.customer_id, sales_order_id: i.sales_order_id, place_of_supply: i.place_of_supply, gst_mode: i.gst_mode ?? (n(i.cgst_amount) + n(i.igst_amount) > 0 ? "FCM12" : "RCM"),
+//           taxable_amount: n(i.taxable_amount), cgst_amount: n(i.cgst_amount), sgst_amount: n(i.sgst_amount), igst_amount: n(i.igst_amount), round_off: n(i.round_off),
+//           total_amount: n(i.grand_total), status: posted(i.status), remarks: i.remarks, created_at: i.created_at,
+//           received_amount: n(i.received_amount), balance, days_overdue: Math.max(0, Math.round((new Date(today) - new Date(i.due_date ?? i.invoice_date)) / 86400000)),
+//         };
+//       }),
+//       lines: invoiceItems.map((l) => ({
+//         line_id: l.si_item_id, invoice_id: l.sales_invoice_id, shipment_id: l.shipment_id ?? null, line_type: itemCode.get(l.item_id) ?? "OTHER",
+//         description: l.description ?? "", sac_code: "996791", quantity: n(l.qty), rate: n(l.rate), amount: n(l.taxable_amount), is_active: invoiceStatus.get(l.sales_invoice_id) !== "CANCELLED",
+//       })),
+//       receipts: receipts.map((r) => ({
+//         receipt_id: r.payment_id, receipt_no: r.voucher_no, receipt_date: r.voucher_date, branch_id: r.branch_id, party_id: r.party_id, mode: r.payment_mode,
+//         deposit_ledger_id: r.to_ledger_id, amount: n(r.amount), tds_amount: n(r.tds_amount), reference_no: r.reference_no ?? r.cheque_no, reference_date: r.cheque_date,
+//         status: posted(r.status), remarks: r.narration, created_at: r.created_at,
+//       })),
+//       allocations: allocations.filter((a) => a.sales_invoice_id).map((a) => ({ allocation_id: a.allocation_id, receipt_id: a.payment_id, invoice_id: a.sales_invoice_id, amount: n(a.allocated_amount) })),
+//       // Payments made: money paid to anyone (payment, type PAYMENT) and expenses (expense_voucher).
+//       payments: [
+//         ...payments.filter((p) => p.payment_type === "PAYMENT").map((p) => ({
+//           payment_id: `payment:${p.payment_id}`, cancel_table: "payment", cancel_id: p.payment_id,
+//           payment_no: p.voucher_no, payment_date: p.voucher_date, branch_id: p.branch_id, paid_from_ledger_id: p.from_ledger_id, paid_to_ledger_id: p.to_ledger_id,
+//           shipment_id: p.shipment_id ?? null, mode: p.payment_mode, amount: n(p.amount), reference_no: p.reference_no ?? p.cheque_no, status: posted(p.status), remarks: p.narration, created_at: p.created_at,
+//         })),
+//         ...expenses.map((x) => ({
+//           payment_id: `expense_voucher:${x.expense_voucher_id}`, cancel_table: "expense_voucher", cancel_id: x.expense_voucher_id,
+//           payment_no: x.voucher_no, payment_date: x.voucher_date, branch_id: x.branch_id, paid_from_ledger_id: x.paid_from_ledger_id, paid_to_ledger_id: expenseLine.get(x.expense_voucher_id)?.expense_ledger_id ?? null,
+//           shipment_id: x.shipment_id ?? null, mode: ledgerType.get(x.paid_from_ledger_id) === "CASH" ? "CASH" : "BANK_TRANSFER", amount: n(x.total_amount), reference_no: x.paid_to,
+//           status: posted(x.status), remarks: x.narration, created_at: x.created_at,
+//         })),
+//       ],
+//       entries: shapedEntries,
+//       vouchers: [...vouchers.values()],
+//     });
+//   },
+//   createInvoice: async (p) => run((await client()).rpc("fin_create_invoice", { p })),
+//   createReceipt: async (p) => run((await client()).rpc("fin_create_receipt", { p })),
+//   createPayment: async (p) => run((await client()).rpc("fin_create_payment", { p })),
+//   /** table: sales_invoice, payment_receipt (a receipt), or the cancel_table of a payment made. */
+//   cancel: async (table, id) => run((await client()).rpc("fin_cancel", { p_table: table === "payment_receipt" ? "payment" : table, p_id: id })),
+//   async saveOrder(values, id) {
+//     const { advance_terms, status, ...rest } = values;
+//     const p = { ...rest, payment_terms: advance_terms, status: ORDER_OUT[status] ?? "CONFIRMED" };
+//     return run((await client()).rpc("fin_save_order", { p, p_id: id ?? null }));
+//   },
+//   saveLedger: async (values, id) => run((await client()).rpc("fin_save_ledger", { p: values, p_id: id ?? null })),
+// };
 
 // ======================================================== Browser backend
 
-const KEY = "globeexpress-finance-v1";
+const KEY = "globeexpress-finance-v2";
 
 const GROUPS = [
   ["Capital Account", "LIABILITY"], ["Loans (Liability)", "LIABILITY"], ["Sundry Creditors", "LIABILITY"], ["Duties & Taxes", "LIABILITY"],
@@ -230,7 +231,7 @@ function insert(books, table, row) {
 
 function loadBooks() {
   try {
-    const books = JSON.parse(sessionStorage.getItem(KEY));
+    const books = JSON.parse(localStorage.getItem(KEY));
     if (books?.ledger) return books;
   } catch {
     /* start again */
@@ -241,7 +242,7 @@ function loadBooks() {
 function transact(change) {
   const books = loadBooks();
   const result = change(books);
-  sessionStorage.setItem(KEY, JSON.stringify(books));
+  localStorage.setItem(KEY, JSON.stringify(books));
   return result;
 }
 
@@ -434,8 +435,8 @@ const localBackend = {
       return insert(b, "ledger", { ...values, party_id: null, system_code: null, created_at: new Date().toISOString() });
     });
   },
-  /** Clears the finance records kept in this browser session. */
-  reset: () => sessionStorage.removeItem(KEY),
+  /** Clears the finance records kept in this browser. */
+  reset: () => localStorage.removeItem(KEY),
 };
 
 // ================================================================ Shared
@@ -465,7 +466,8 @@ function shape(s) {
   };
 }
 
-const backend = MODE === "supabase" ? supabaseBackend : localBackend;
+// const backend = MODE === "supabase" ? supabaseBackend : localBackend;
+const backend = localBackend;
 export const fin = backend;
 
 /** Signed opening balance of a ledger (positive = debit). It counts for the ledger's own branch, or for "all branches" when it has none. */

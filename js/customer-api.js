@@ -8,13 +8,13 @@
 //     their mobile number and a password, and everything goes through the
 //     cust_* database functions (supabase/migrations/004_customer_captain.sql),
 //     which only ever touch the signed-in customer's own records.
-//   * Otherwise everything is kept in this browser tab for the session only,
+//   * Otherwise everything is kept in this browser (localStorage),
 //     in the record set the company and trucker pages share, and the mobile
 //     number alone signs in.
 //
 // Every function here may return a promise: callers await them.
 import { db, bookTrip, setTripStatus, tripView } from "./company-store.js";
-import { CONFIGURED, mobileAuth, rpc } from "./supabase-client.js";
+// import { CONFIGURED, mobileAuth, rpc } from "./supabase-client.js";
 
 const KEY = "globeexpress-customer"; // the signed-in customer's mobile number
 const fail = (message) => {
@@ -22,7 +22,7 @@ const fail = (message) => {
 };
 
 const party = () => {
-  const mobile = sessionStorage.getItem(KEY);
+  const mobile = localStorage.getItem(KEY);
   return mobile ? db.rows("party").find((p) => p.mobile_number === mobile && p.party_type !== "SUPPLIER") ?? null : null;
 };
 const mine = () => party() || fail("Please add your company details first.");
@@ -30,10 +30,10 @@ const defaultAddress = (partyId) => db.rows("party_address").find((a) => a.party
 
 const local = {
   /** Remembers the mobile number as the signed-in customer. No password check in the browser. */
-  signIn: (mobile) => sessionStorage.setItem(KEY, mobile),
-  signUp: (mobile) => sessionStorage.setItem(KEY, mobile),
-  signOut: () => sessionStorage.removeItem(KEY),
-  mobile: () => sessionStorage.getItem(KEY),
+  signIn: (mobile) => localStorage.setItem(KEY, mobile),
+  signUp: (mobile) => localStorage.setItem(KEY, mobile),
+  signOut: () => localStorage.removeItem(KEY),
+  mobile: () => localStorage.getItem(KEY),
   /** The customer's details, or null until they have been filled in. */
   me() {
     const p = party();
@@ -80,16 +80,18 @@ const local = {
 };
 
 // The same calls against Supabase. The database checks every value again.
-const remote = {
-  signIn: (mobile, password) => mobileAuth.signIn(mobile, password),
-  signUp: (mobile, password) => mobileAuth.signUp(mobile, password),
-  signOut: () => mobileAuth.signOut(),
-  mobile: () => mobileAuth.mobile(),
-  me: () => rpc("cust_me"),
-  saveDetails: (f) => rpc("cust_save_details", { p: f }),
-  book: (f) => rpc("cust_book", { p: { from: f.from, to: f.to, goods: f.goods, weight_kg: Math.round(f.weight_t * 1000), vehicle_type: f.vehicle_type, pickup_date: f.pickup_date, remarks: f.remarks } }),
-  bookings: () => rpc("cust_bookings"),
-  cancel: (tripId) => rpc("cust_cancel", { p_trip: tripId }),
-};
+// API call switched off: the site keeps its data in this browser (localStorage).
+// const remote = {
+//   signIn: (mobile, password) => mobileAuth.signIn(mobile, password),
+//   signUp: (mobile, password) => mobileAuth.signUp(mobile, password),
+//   signOut: () => mobileAuth.signOut(),
+//   mobile: () => mobileAuth.mobile(),
+//   me: () => rpc("cust_me"),
+//   saveDetails: (f) => rpc("cust_save_details", { p: f }),
+//   book: (f) => rpc("cust_book", { p: { from: f.from, to: f.to, goods: f.goods, weight_kg: Math.round(f.weight_t * 1000), vehicle_type: f.vehicle_type, pickup_date: f.pickup_date, remarks: f.remarks } }),
+//   bookings: () => rpc("cust_bookings"),
+//   cancel: (tripId) => rpc("cust_cancel", { p_trip: tripId }),
+// };
 
-export const customer = CONFIGURED ? remote : local;
+// export const customer = CONFIGURED ? remote : local;
+export const customer = local;

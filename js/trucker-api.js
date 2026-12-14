@@ -8,14 +8,14 @@
 //     their mobile number and a password, and everything goes through the
 //     cap_* database functions (supabase/migrations/004_customer_captain.sql),
 //     which only ever touch the signed-in captain's own records.
-//   * Otherwise everything is kept in this browser tab for the session only,
+//   * Otherwise everything is kept in this browser (localStorage),
 //     in the record set the company and customer pages share, and the mobile
 //     number alone signs in.
 //
 // The pages only ever call the functions on `api` below.
 
 import { db, nextStatus, setTripStatus, tripView, dayOffset } from "./company-store.js";
-import { CONFIGURED, mobileAuth, rpc } from "./supabase-client.js";
+// import { CONFIGURED, mobileAuth, rpc } from "./supabase-client.js";
 
 export { dayOffset };
 export const VEHICLE_TYPES = {
@@ -66,14 +66,15 @@ const fail = (message) => {
 // The captain's sign-in and private notes. Company records live in company-store.js.
 const KEY = "globeexpress-trucker";
 const uid = () => crypto.randomUUID();
+const fresh = () => ({ session: null, accounts: {} });
 const load = () => {
   try {
-    return JSON.parse(sessionStorage.getItem(KEY)) ?? { session: null, accounts: {} };
+    return JSON.parse(localStorage.getItem(KEY)) ?? fresh();
   } catch {
-    return { session: null, accounts: {} };
+    return fresh();
   }
 };
-const save = (state) => sessionStorage.setItem(KEY, JSON.stringify(state));
+const save = (state) => localStorage.setItem(KEY, JSON.stringify(state));
 
 /** The signed-in captain's fleet company row, or null before registration. */
 const transporter = () => {
@@ -237,37 +238,39 @@ const local = {
 };
 
 // The same calls against Supabase. The database checks every value again.
-const note = (kind) => ({
-  list: () => rpc("cap_notes", { p_kind: kind }),
-  add: (data) => rpc("cap_add_note", { p_kind: kind, p_data: data }),
-  remove: (id) => rpc("cap_delete_note", { p_id: id }),
-});
-const expenseNotes = note("EXPENSE");
-const documentNotes = note("DOCUMENT");
-const truck = (v) => ({ ...v, vehicle_number: cleanVehicleNumber(v.vehicle_number) || fail("Enter a valid vehicle number, for example TN-09-AB-1234.") });
-const remote = {
-  signIn: (mobile, password) => mobileAuth.signIn(mobile, password),
-  signUp: (mobile, password) => mobileAuth.signUp(mobile, password),
-  mobile: () => mobileAuth.mobile(),
-  signOut: () => mobileAuth.signOut(),
-  me: () => rpc("cap_me"),
-  vehicles: () => rpc("cap_vehicles"),
-  loads: () => rpc("cap_loads"),
-  acceptLoad: (loadId, vehicleId) => rpc("cap_accept_load", { p_load: loadId, p_vehicle: Number(vehicleId) || fail("Choose one of your trucks.") }),
-  advanceTrip: (tripId) => rpc("cap_advance_trip", { p_trip: tripId }),
-  trips: () => rpc("cap_trips"),
-  updateProfile: (f) => rpc("cap_update_profile", { p: f }),
-  expenses: expenseNotes.list,
-  addExpense: expenseNotes.add,
-  deleteExpense: expenseNotes.remove,
-  documents: documentNotes.list,
-  addDocument: documentNotes.add,
-  deleteDocument: documentNotes.remove,
-  addVehicle: async (v) => rpc("cap_add_vehicle", { p: truck(v) }),
-  register: async (f) => rpc("cap_register", { p: truck(f) }),
-};
+// API call switched off: the site keeps its data in this browser (localStorage).
+// const note = (kind) => ({
+//   list: () => rpc("cap_notes", { p_kind: kind }),
+//   add: (data) => rpc("cap_add_note", { p_kind: kind, p_data: data }),
+//   remove: (id) => rpc("cap_delete_note", { p_id: id }),
+// });
+// const expenseNotes = note("EXPENSE");
+// const documentNotes = note("DOCUMENT");
+// const truck = (v) => ({ ...v, vehicle_number: cleanVehicleNumber(v.vehicle_number) || fail("Enter a valid vehicle number, for example TN-09-AB-1234.") });
+// const remote = {
+//   signIn: (mobile, password) => mobileAuth.signIn(mobile, password),
+//   signUp: (mobile, password) => mobileAuth.signUp(mobile, password),
+//   mobile: () => mobileAuth.mobile(),
+//   signOut: () => mobileAuth.signOut(),
+//   me: () => rpc("cap_me"),
+//   vehicles: () => rpc("cap_vehicles"),
+//   loads: () => rpc("cap_loads"),
+//   acceptLoad: (loadId, vehicleId) => rpc("cap_accept_load", { p_load: loadId, p_vehicle: Number(vehicleId) || fail("Choose one of your trucks.") }),
+//   advanceTrip: (tripId) => rpc("cap_advance_trip", { p_trip: tripId }),
+//   trips: () => rpc("cap_trips"),
+//   updateProfile: (f) => rpc("cap_update_profile", { p: f }),
+//   expenses: expenseNotes.list,
+//   addExpense: expenseNotes.add,
+//   deleteExpense: expenseNotes.remove,
+//   documents: documentNotes.list,
+//   addDocument: documentNotes.add,
+//   deleteDocument: documentNotes.remove,
+//   addVehicle: async (v) => rpc("cap_add_vehicle", { p: truck(v) }),
+//   register: async (f) => rpc("cap_register", { p: truck(f) }),
+// };
 
-export const api = CONFIGURED ? remote : local;
+// export const api = CONFIGURED ? remote : local;
+export const api = local;
 
 // ------------------------------------------------------------------ Routing
 

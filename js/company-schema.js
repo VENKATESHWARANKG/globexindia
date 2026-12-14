@@ -40,7 +40,7 @@ export const ROLES = {
     label: "Captain manager", about: "Own drivers and own trucks.", pages: ["driver", "vehicle", "vehicle_document", "employee"],
     scope: { vehicle: (r) => r.ownership === "OWN", driver: (r) => !r.transporter_id },
   },
-  ACCOUNTANT: { label: "Accountant", about: "Orders, invoices, payments, receivables and ledgers.", pages: ["fin_overview", "sales_order", "sales_invoice", "payment_receipt", "receivables", "payment_voucher", "ledger", "party", "party_address"] },
+  ACCOUNTANT: { label: "Finance", about: "Orders, invoices, payments, receivables and ledgers.", pages: ["fin_overview", "sales_order", "sales_invoice", "payment_receipt", "receivables", "payment_voucher", "ledger", "party", "party_address"] },
   FLEET_MANAGER: {
     label: "Fleet manager", about: "Fleet companies, freelance truck owners and their trucks.", pages: ["transporter", "vehicle", "vehicle_document", "driver"],
     scope: { vehicle: (r) => r.ownership !== "OWN", driver: (r) => Boolean(r.transporter_id) },
