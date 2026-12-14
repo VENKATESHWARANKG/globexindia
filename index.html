@@ -5,327 +5,292 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GlobeExpress | B2B road freight and logistics</title>
   <meta name="description" content="GlobeExpress moves full truckload, part load and project cargo for businesses across India. Request a freight quote online.">
-  <meta name="theme-color" content="#0a111c">
+  <meta name="theme-color" content="#0f1b2d">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://images.unsplash.com">
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="https://images.unsplash.com/photo-1651928977880-ffb2d963b6b4?auto=format&fit=crop&w=2000&q=70">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="https://images.unsplash.com/photo-1651928977880-ffb2d963b6b4?auto=format&fit=crop&q=70&w=2000">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/home.css">
 </head>
-<body>
+<body class="home">
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header" id="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="GlobeExpress home">
-        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+    <a class="brand" href="#top" aria-label="GlobeExpress home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
           <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/>
           <path d="M3 16h26M16 3c4.5 4 4.5 22 0 26M16 3c-4.5 4-4.5 22 0 26" fill="none" stroke="currentColor" stroke-width="2"/>
         </svg>
-        <span class="brand-name">Globe<span>Express</span></span>
-      </a>
+      <span class="brand-name">Globe<span>Express</span></span>
+    </a>
 
-      <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
-        <span></span><span></span><span></span>
-      </button>
-
+    <div class="nav-wrap">
       <nav class="site-nav" id="site-nav" aria-label="Main">
-        <a href="#about">About</a>
         <a href="#services">Services</a>
+        <a href="#about">About</a>
         <a href="#process">How it works</a>
         <a href="#fleet">Fleet</a>
         <a href="#contact">Contact</a>
-        <span class="nav-ctas">
-          <a class="btn btn-accent nav-cta" href="trucker/login/">I'm a Truck Captain</a>
-          <a class="btn btn-ghost nav-cta" href="customer/">Customer login</a>
-        </span>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <a href="trucker/login/">I'm a Truck Captain</a>
+        <a href="customer/">Customer login</a>
       </nav>
+      <a class="btn btn-ink nav-quote" href="#quote">Get a quote</a>
+      <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
     </div>
   </header>
 
   <main id="main">
     <!-- Hero -->
     <section class="hero" id="top">
-      <div class="hero-media" aria-hidden="true">
-        <div class="hero-slide is-active" style="background-image:url('https://images.unsplash.com/photo-1651928977880-ffb2d963b6b4?auto=format&fit=crop&w=2000&q=70')"></div>
-        <div class="hero-slide" data-bg="https://images.unsplash.com/photo-1670509295484-df0c2512fec4?auto=format&fit=crop&w=2000&q=70"></div>
-        <div class="hero-slide" data-bg="https://images.unsplash.com/photo-1643521935147-d4dca67b99da?auto=format&fit=crop&w=2000&q=70"></div>
+      <div class="hero-media" id="hero-media" aria-hidden="true">
+        <div class="hero-slide is-active" style="background-image:url('https://images.unsplash.com/photo-1651928977880-ffb2d963b6b4?auto=format&fit=crop&q=70&w=2000')"></div>
+        <div class="hero-slide" data-bg="https://images.unsplash.com/photo-1670509295484-df0c2512fec4?auto=format&fit=crop&q=70&w=2000"></div>
+        <div class="hero-slide" data-bg="https://images.unsplash.com/photo-1643521935147-d4dca67b99da?auto=format&fit=crop&q=70&w=2000"></div>
       </div>
       <div class="hero-shade" aria-hidden="true"></div>
 
-      <div class="container hero-inner">
-        <div class="hero-copy">
-          <p class="eyebrow">B2B road freight · India</p>
-          <h1>Your cargo, moved on&nbsp;time. Every&nbsp;load.</h1>
-          <p class="hero-lead">
-            GlobeExpress runs full truckload, part load and project cargo for manufacturers,
-            traders and distributors. One team plans the trip, handles the paperwork and
-            keeps you posted until the goods are signed for.
-          </p>
-          <ul class="hero-points">
-            <li>Full &amp; part truckload</li>
-            <li>GPS-tracked trips</li>
-            <li>E-way bill &amp; POD handled</li>
-          </ul>
-          <div class="hero-actions">
-            <a class="btn btn-ghost" href="#services">Our services</a>
-            <a class="btn btn-accent hero-quote-link" href="#quote">Request a quote</a>
-          </div>
-        </div>
-
-        <aside class="quote-card" id="quote" aria-labelledby="quote-title">
-          <div class="quote-head">
-            <h2 id="quote-title">Request a quote</h2>
-            <p>Tell us about the load. We reply within one working day.</p>
-          </div>
-
-          <form class="quote-form" id="quote-form" novalidate>
-            <div class="field">
-              <label for="q-name">Your name</label>
-              <input id="q-name" name="contact_name" type="text" autocomplete="name" maxlength="150" required>
-            </div>
-            <div class="field">
-              <label for="q-company">Company</label>
-              <input id="q-company" name="company_name" type="text" autocomplete="organization" maxlength="150" required>
-            </div>
-            <div class="field">
-              <label for="q-phone">Mobile number</label>
-              <input id="q-phone" name="mobile_number" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"
-                     pattern="[0-9+\-\s]{10,20}" required>
-            </div>
-            <div class="field">
-              <label for="q-email">Work email <span class="optional">optional</span></label>
-              <input id="q-email" name="email" type="email" autocomplete="email" maxlength="150">
-            </div>
-            <div class="field">
-              <label for="q-from">Pickup city</label>
-              <input id="q-from" name="pickup_location" type="text" maxlength="150" placeholder="e.g. Chennai" required>
-            </div>
-            <div class="field">
-              <label for="q-to">Delivery city</label>
-              <input id="q-to" name="delivery_location" type="text" maxlength="150" placeholder="e.g. Pune" required>
-            </div>
-            <div class="field">
-              <label for="q-service">Service</label>
-              <select id="q-service" name="service_type">
-                <option value="FULL_TRUCKLOAD">Full truckload</option>
-                <option value="PART_LOAD">Part load</option>
-                <option value="CONTAINER">Container movement</option>
-                <option value="HEAVY_HAUL">Heavy / project cargo</option>
-                <option value="CONTRACT">Contract logistics</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="q-weight">Weight (tonnes) <span class="optional">optional</span></label>
-              <input id="q-weight" name="weight_tonnes" type="number" inputmode="decimal" min="0.1" max="1000" step="0.1">
-            </div>
-            <div class="field">
-              <label for="q-cargo">Cargo <span class="optional">optional</span></label>
-              <input id="q-cargo" name="cargo_description" type="text" maxlength="200" placeholder="e.g. Steel coils">
-            </div>
-            <div class="field">
-              <label for="q-date">Pickup date <span class="optional">optional</span></label>
-              <input id="q-date" name="pickup_date" type="date">
-            </div>
-
-            <!-- Hidden from people; bots tend to fill it in. -->
-            <div class="hp" aria-hidden="true">
-              <label for="q-website">Website</label>
-              <input id="q-website" name="website" type="text" tabindex="-1" autocomplete="off">
-            </div>
-
-            <button class="btn btn-accent btn-block" type="submit" id="quote-submit">Get my quote</button>
-            <p class="form-status" id="quote-status" role="status" aria-live="polite"></p>
-          </form>
-
-          <div class="quote-done" id="quote-done" hidden>
-            <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 25l7 7 14-15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <h3>Request received</h3>
-            <p>Thanks. Our team will call you with a rate within one working day.</p>
-            <button class="btn btn-ghost-dark" type="button" id="quote-again">Send another request</button>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- Promise strip -->
-    <section class="strip" aria-label="What you get">
-      <div class="container strip-grid">
-        <div class="strip-item">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h11v9H2zM13 10h4l4 3v3h-8zM6.5 19a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM17.5 19a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z"/></svg>
-          <div><strong>Door to door</strong><span>Pickup, line haul and delivery by one team</span></div>
-        </div>
-        <div class="strip-item">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-          <div><strong>Live tracking</strong><span>Know where every truck is, at any hour</span></div>
-        </div>
-        <div class="strip-item">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg>
-          <div><strong>Paperwork done</strong><span>LR, e-way bill and signed proof of delivery</span></div>
-        </div>
-        <div class="strip-item">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>
-          <div><strong>One point of contact</strong><span>An account manager who knows your lanes</span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- About -->
-    <section class="section" id="about">
-      <div class="container about-grid">
-        <div class="about-media reveal">
-          <img src="https://images.unsplash.com/photo-1755728531186-4efe610d8502?auto=format&fit=crop&w=1200&q=70"
-               alt="Scania trucks parked outside a depot" loading="lazy" width="1200" height="800">
-          <div class="about-badge">
-            <strong>B2B only</strong>
-            <span>Built around business freight</span>
-          </div>
-        </div>
-        <div class="about-copy reveal">
-          <p class="eyebrow eyebrow-dark">About GlobeExpress</p>
-          <h2>A transport partner that runs like part of your own operations.</h2>
+      <div class="hero-body">
+        <h1>
+          <span class="line" style="--i:0"><span>Your cargo, moved on time.</span></span>
+          <span class="line" style="--i:1"><span>Every load.</span></span>
+        </h1>
+        <div class="hero-foot">
           <p>
-            GlobeExpress is a road transport company serving businesses. We carry raw
-            materials into factories, finished goods out to distributors and stock between
-            branches and warehouses, on schedules our customers can plan production around.
+            GlobeExpress runs full truckload, part load and project cargo for
+            manufacturers, traders and distributors across India.
           </p>
-          <p>
-            Every trip is planned by people who know the route, driven by trained drivers
-            in well-kept trucks, and closed with a signed proof of delivery. If something
-            changes on the road, you hear it from us first.
-          </p>
-          <ul class="tick-list">
-            <li>Regular lanes and one-off loads handled by the same team</li>
-            <li>Vehicle documents, permits and insurance kept current</li>
-            <li>Clear freight rates agreed before the truck is loaded</li>
-          </ul>
-          <a class="btn btn-dark" href="#quote">Talk to our team</a>
+          <a class="text-link" href="#services">Explore our services</a>
         </div>
       </div>
     </section>
 
     <!-- Services -->
-    <section class="section section-tint" id="services">
-      <div class="container">
-        <div class="section-head reveal">
-          <p class="eyebrow eyebrow-dark">Services</p>
-          <h2>Freight services for every kind of load</h2>
+    <section class="block wrap" id="services">
+      <div class="block-head reveal">
+        <div>
+          <h2>Freight for every kind of load</h2>
           <p>Pick one service or let us run the whole lane. Each comes with tracking and a single invoice.</p>
         </div>
-        <div class="card-grid">
-          <article class="card reveal">
-            <span class="card-num">01</span>
-            <h3>Full truckload</h3>
-            <p>A dedicated truck from your dock to your customer's. No transhipment, no shared space, fastest transit.</p>
-          </article>
-          <article class="card reveal">
-            <span class="card-num">02</span>
-            <h3>Part load</h3>
-            <p>Pay for the space you use. We consolidate smaller consignments on scheduled lanes.</p>
-          </article>
-          <article class="card reveal">
-            <span class="card-num">03</span>
-            <h3>Container movement</h3>
-            <p>20 ft and 40 ft containers between ports, inland depots and your factory gate.</p>
-          </article>
-          <article class="card reveal">
-            <span class="card-num">04</span>
-            <h3>Heavy &amp; project cargo</h3>
-            <p>Machinery, steel and over-dimensional loads, with route survey and the right trailer.</p>
-          </article>
-          <article class="card reveal">
-            <span class="card-num">05</span>
-            <h3>Contract logistics</h3>
-            <p>Trucks and drivers committed to your business on a monthly or yearly rate agreement.</p>
-          </article>
-          <article class="card reveal">
-            <span class="card-num">06</span>
-            <h3>Branch &amp; warehouse transfers</h3>
-            <p>Planned stock movements between your plants, godowns and branches.</p>
-          </article>
+        <a class="btn btn-ink" href="#quote">Request a quote</a>
+      </div>
+
+      <div class="svc-grid" data-stagger>
+        <article class="svc reveal">
+          <div class="svc-img"><img src="https://images.unsplash.com/photo-1670509295484-df0c2512fec4?auto=format&fit=crop&q=70&w=900" alt="White Scania truck on a highway" loading="lazy" width="900" height="600"></div>
+          <h3>Full truckload</h3>
+          <p>A dedicated truck from your dock to your customer's. No transhipment, no shared space, fastest transit.</p>
+          <i class="dot" aria-hidden="true"></i>
+        </article>
+        <article class="svc reveal">
+          <div class="svc-img"><img src="https://images.unsplash.com/photo-1755728531186-4efe610d8502?auto=format&fit=crop&q=70&w=900" alt="Trucks parked at a depot" loading="lazy" width="900" height="600"></div>
+          <h3>Part load</h3>
+          <p>Pay for the space you use. We consolidate smaller consignments on scheduled lanes.</p>
+          <i class="dot" aria-hidden="true"></i>
+        </article>
+        <article class="svc reveal">
+          <div class="svc-img"><img src="https://images.unsplash.com/photo-1643521935147-d4dca67b99da?auto=format&fit=crop&q=70&w=900" alt="Blue Scania tractor on a mountain road" loading="lazy" width="900" height="600"></div>
+          <h3>Heavy &amp; project cargo</h3>
+          <p>Machinery, steel and over-dimensional loads, with route survey and the right trailer.</p>
+          <i class="dot" aria-hidden="true"></i>
+        </article>
+      </div>
+
+      <div class="mini-grid" data-stagger>
+        <article class="mini reveal">
+          <span>04</span>
+          <h3>Container movement</h3>
+          <p>20 ft and 40 ft containers between ports, inland depots and your factory gate.</p>
+          <i class="dot" aria-hidden="true"></i>
+        </article>
+        <article class="mini reveal">
+          <span>05</span>
+          <h3>Contract logistics</h3>
+          <p>Trucks and drivers committed to your business on a monthly or yearly rate agreement.</p>
+          <i class="dot" aria-hidden="true"></i>
+        </article>
+        <article class="mini reveal">
+          <span>06</span>
+          <h3>Branch &amp; warehouse transfers</h3>
+          <p>Planned stock movements between your plants, godowns and branches.</p>
+          <i class="dot" aria-hidden="true"></i>
+        </article>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section class="block edge" id="about">
+      <div class="wrap edge-grid">
+        <div class="edge-intro reveal">
+          <h2>The GlobeExpress way</h2>
+          <p>
+            A transport partner that runs like part of your own operations. Every trip is
+            planned by people who know the route and closed with a signed proof of delivery.
+          </p>
         </div>
+        <ul class="edge-list">
+          <li class="reveal">
+            <span class="px" aria-hidden="true"><i style="--k:0"></i></span>
+            <div><h3>Door to door</h3><p>Pickup, line haul and delivery handled by one team, for regular lanes and one-off loads alike.</p></div>
+          </li>
+          <li class="reveal">
+            <span class="px" aria-hidden="true"><i style="--k:0"></i><i class="gap"></i><i style="--k:1"></i></span>
+            <div><h3>Live tracking</h3><p>GPS-tracked trips. Know where every truck is at any hour, and hear from us first if something changes on the road.</p></div>
+          </li>
+          <li class="reveal">
+            <span class="px" aria-hidden="true"><i style="--k:0"></i><i class="gap"></i><i style="--k:1"></i><i style="--k:2"></i></span>
+            <div><h3>Paperwork done</h3><p>LR, e-way bill and signed proof of delivery, with vehicle documents, permits and insurance kept current.</p></div>
+          </li>
+          <li class="reveal">
+            <span class="px" aria-hidden="true"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i></span>
+            <div><h3>One point of contact</h3><p>An account manager who knows your lanes, and clear freight rates agreed before the truck is loaded.</p></div>
+          </li>
+        </ul>
       </div>
     </section>
 
     <!-- Process -->
-    <section class="section" id="process">
-      <div class="container">
-        <div class="section-head reveal">
-          <p class="eyebrow eyebrow-dark">How it works</p>
+    <section class="block wrap" id="process">
+      <div class="block-head reveal">
+        <div>
           <h2>From enquiry to delivery in four steps</h2>
         </div>
-        <ol class="steps">
-          <li class="reveal"><span>1</span><h3>Send the load details</h3><p>Use the quote form: route, weight and pickup date are enough to start.</p></li>
-          <li class="reveal"><span>2</span><h3>Get a firm rate</h3><p>We confirm the freight, truck type and transit time within one working day.</p></li>
-          <li class="reveal"><span>3</span><h3>We load and move</h3><p>The truck reports on time. You get the LR and can track the trip.</p></li>
-          <li class="reveal"><span>4</span><h3>Delivered and signed</h3><p>Goods are unloaded, the POD is signed and shared with your invoice.</p></li>
-        </ol>
       </div>
+      <div class="steps-line" id="steps-line" aria-hidden="true"></div>
+      <ol class="flow" id="flow" data-stagger>
+        <li class="reveal"><span>01</span><h3>Send the load details</h3><p>Use the quote form: route, weight and pickup date are enough to start.</p></li>
+        <li class="reveal"><span>02</span><h3>Get a firm rate</h3><p>We confirm the freight, truck type and transit time within one working day.</p></li>
+        <li class="reveal"><span>03</span><h3>We load and move</h3><p>The truck reports on time. You get the LR and can track the trip.</p></li>
+        <li class="reveal"><span>04</span><h3>Delivered and signed</h3><p>Goods are unloaded, the POD is signed and shared with your invoice.</p></li>
+      </ol>
     </section>
 
     <!-- Fleet -->
-    <section class="fleet" id="fleet">
-      <div class="fleet-media" aria-hidden="true"></div>
-      <div class="container fleet-inner reveal">
-        <p class="eyebrow">Our fleet</p>
-        <h2>Modern Scania trucks, maintained to a schedule.</h2>
-        <p>
-          Powerful tractors, reliable trailers and drivers who know them. Preventive
-          maintenance and valid documents on every vehicle mean fewer breakdowns and
-          no surprises at a checkpost.
-        </p>
-        <div class="fleet-tags">
-          <span>Tractor-trailers</span><span>Container carriers</span><span>Flatbeds</span><span>Low-bed trailers</span>
+    <section class="fleet-block" id="fleet">
+      <div class="wrap fleet-grid">
+        <div class="fleet-img reveal">
+          <img src="https://images.unsplash.com/photo-1755728531186-4efe610d8502?auto=format&fit=crop&q=70&w=1200" alt="Scania trucks parked outside a depot" loading="lazy" width="1200" height="800" data-parallax="0.06">
+        </div>
+        <div class="fleet-copy reveal">
+          <h2>Modern Scania trucks, maintained to a schedule.</h2>
+          <p>
+            Powerful tractors, reliable trailers and drivers who know them. Preventive
+            maintenance and valid documents on every vehicle mean fewer breakdowns and
+            no surprises at a checkpost.
+          </p>
+          <div class="tags">
+            <span>Tractor-trailers</span><span>Container carriers</span><span>Flatbeds</span><span>Low-bed trailers</span>
+          </div>
+          <a class="btn btn-ink btn-wide" href="#quote">Talk to our team</a>
         </div>
       </div>
     </section>
 
-    <!-- CTA -->
-    <section class="cta">
-      <div class="container cta-inner reveal">
-        <div>
-          <h2>Have a load to move this week?</h2>
-          <p>Send the details now and get a rate from our team.</p>
+    <!-- Quote -->
+    <section class="quote-band">
+      <div class="quote-bg" data-parallax="0.12" data-bg-lazy="https://images.unsplash.com/photo-1643521935147-d4dca67b99da?auto=format&fit=crop&q=70&w=2000" aria-hidden="true"></div>
+      <aside class="quote-card reveal" id="quote" aria-labelledby="quote-title">
+        <div class="quote-head">
+          <h2 id="quote-title">Have a load to move this week?</h2>
+          <p>Tell us about the load. We reply with a rate within one working day.</p>
         </div>
-        <a class="btn btn-dark" href="#quote">Request a quote</a>
+
+        <form class="quote-form" id="quote-form" novalidate>
+        <div class="field">
+          <label for="q-name">Your name</label>
+          <input id="q-name" name="contact_name" type="text" autocomplete="name" maxlength="150" required>
+        </div>
+        <div class="field">
+          <label for="q-company">Company</label>
+          <input id="q-company" name="company_name" type="text" autocomplete="organization" maxlength="150" required>
+        </div>
+        <div class="field">
+          <label for="q-phone">Mobile number</label>
+          <input id="q-phone" name="mobile_number" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"
+                 pattern="[0-9+\-\s]{10,20}" required>
+        </div>
+        <div class="field">
+          <label for="q-email">Work email <span class="optional">optional</span></label>
+          <input id="q-email" name="email" type="email" autocomplete="email" maxlength="150">
+        </div>
+        <div class="field">
+          <label for="q-from">Pickup city</label>
+          <input id="q-from" name="pickup_location" type="text" maxlength="150" placeholder="e.g. Chennai" required>
+        </div>
+        <div class="field">
+          <label for="q-to">Delivery city</label>
+          <input id="q-to" name="delivery_location" type="text" maxlength="150" placeholder="e.g. Pune" required>
+        </div>
+        <div class="field">
+          <label for="q-service">Service</label>
+          <select id="q-service" name="service_type">
+            <option value="FULL_TRUCKLOAD">Full truckload</option>
+            <option value="PART_LOAD">Part load</option>
+            <option value="CONTAINER">Container movement</option>
+            <option value="HEAVY_HAUL">Heavy / project cargo</option>
+            <option value="CONTRACT">Contract logistics</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="q-weight">Weight (tonnes) <span class="optional">optional</span></label>
+          <input id="q-weight" name="weight_tonnes" type="number" inputmode="decimal" min="0.1" max="1000" step="0.1">
+        </div>
+        <div class="field">
+          <label for="q-cargo">Cargo <span class="optional">optional</span></label>
+          <input id="q-cargo" name="cargo_description" type="text" maxlength="200" placeholder="e.g. Steel coils">
+        </div>
+        <div class="field">
+          <label for="q-date">Pickup date <span class="optional">optional</span></label>
+          <input id="q-date" name="pickup_date" type="date">
+        </div>
+
+        <!-- Hidden from people; bots tend to fill it in. -->
+        <div class="hp" aria-hidden="true">
+          <label for="q-website">Website</label>
+          <input id="q-website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <button class="btn btn-ink btn-block" type="submit" id="quote-submit">Get my quote</button>
+        <p class="form-status" id="quote-status" role="status" aria-live="polite"></p>
+      </form>
+
+      <div class="quote-done" id="quote-done" hidden>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 25l7 7 14-15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>Request received</h3>
+        <p>Thanks. Our team will call you with a rate within one working day.</p>
+        <button class="btn btn-ghost-dark" type="button" id="quote-again">Send another request</button>
       </div>
+      </aside>
     </section>
   </main>
 
   <footer class="site-footer" id="contact">
-    <div class="container footer-grid">
-      <div>
-        <a class="brand" href="#top" aria-label="GlobeExpress home">
-          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-            <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/>
-            <path d="M3 16h26M16 3c4.5 4 4.5 22 0 26M16 3c-4.5 4-4.5 22 0 26" fill="none" stroke="currentColor" stroke-width="2"/>
-          </svg>
-          <span class="brand-name">Globe<span>Express</span></span>
-        </a>
-        <p class="footer-about">Road freight and logistics for businesses.</p>
-      </div>
-      <div>
-        <h3>Company</h3>
-        <ul>
-          <li><a href="#about">About</a></li>
-          <li><a href="#services">Services</a></li>
-          <li><a href="#process">How it works</a></li>
-          <li><a href="#fleet">Fleet</a></li>
-          <li><a href="company/">Company login</a></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Contact</h3>
-        <!-- TODO: replace with the real office details -->
-        <ul>
-          <li>Phone: <a href="tel:+919912533328">+91 99125 33328</a></li>
-          <li>Email: <a href="mailto:globexexpressindia@gmail.com">globexexpressindia@gmail.com</a></li>
-          <li>Office address goes here</li>
-        </ul>
-      </div>
+    <div class="foot-grid">
+      <!-- TODO: add the office address here once it is confirmed -->
+      <ul>
+        <li><a href="mailto:globexexpressindia@gmail.com">globexexpressindia@gmail.com</a></li>
+        <li><a href="tel:+919912533328">+91 99125 33328</a></li>
+        <li>Road freight and logistics for businesses.</li>
+      </ul>
+      <ul>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#fleet">Fleet</a></li>
+        <li><a href="company/">Company login</a></li>
+      </ul>
+      <a class="foot-brand" href="#top" aria-label="GlobeExpress home">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M3 16h26M16 3c4.5 4 4.5 22 0 26M16 3c-4.5 4-4.5 22 0 26" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        GlobeExpress
+      </a>
     </div>
-    <div class="container footer-base">
+    <div class="foot-base">
       <span>&copy; <span id="year">2026</span> GlobeExpress. All rights reserved.</span>
       <span>Photos: Unsplash</span>
     </div>

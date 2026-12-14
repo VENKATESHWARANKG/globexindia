@@ -3,21 +3,15 @@ import { initQuoteForm } from "./quote-form.js";
 document.documentElement.classList.add("js");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Header turns solid once the page is scrolled.
 const header = document.getElementById("site-header");
-const syncHeader = () => header.classList.toggle("is-solid", window.scrollY > 24);
-syncHeader();
-window.addEventListener("scroll", syncHeader, { passive: true });
-
-// Mobile menu.
 const toggle = document.getElementById("nav-toggle");
 const nav = document.getElementById("site-nav");
+
+// Mobile menu.
 const setMenu = (open) => {
   nav.classList.toggle("is-open", open);
   toggle.setAttribute("aria-expanded", String(open));
   toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-  if (open) header.classList.add("is-solid");
-  else syncHeader();
 };
 toggle.addEventListener("click", () => setMenu(!nav.classList.contains("is-open")));
 nav.addEventListener("click", (event) => {
@@ -55,24 +49,108 @@ if (slides.length > 1 && !reduceMotion) {
   }, 7000);
 }
 
-// Fade sections in as they enter the viewport.
+// Items inside a [data-stagger] group come in one after another.
+for (const group of document.querySelectorAll("[data-stagger]")) {
+  [...group.children].forEach((child, index) => {
+    child.style.transitionDelay = `${index * 120}ms`;
+  });
+}
+
+// Fade sections in as they enter the viewport; load the quote photo when it gets close.
 const revealItems = document.querySelectorAll(".reveal");
+const lazyBackgrounds = document.querySelectorAll("[data-bg-lazy]");
+const showBackground = (el) => {
+  el.style.backgroundImage = `url('${el.dataset.bgLazy}')`;
+  delete el.dataset.bgLazy;
+};
+if ("IntersectionObserver" in window) {
+  const bgObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        showBackground(entry.target);
+        bgObserver.unobserve(entry.target);
+      }
+    },
+    { rootMargin: "600px 0px" }
+  );
+  lazyBackgrounds.forEach((el) => bgObserver.observe(el));
+} else {
+  lazyBackgrounds.forEach(showBackground);
+}
+
 if ("IntersectionObserver" in window && !reduceMotion) {
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
+        if (!entry.isIntersecting) continue;
+        const el = entry.target;
+        el.classList.add("is-visible");
+        observer.unobserve(el);
+        // Drop the stagger delay once the entrance is over so hover effects respond at once.
+        setTimeout(() => (el.style.transitionDelay = ""), 1400);
       }
     },
-    { threshold: 0.15 }
+    { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }
   );
   revealItems.forEach((item) => observer.observe(item));
 } else {
   revealItems.forEach((item) => item.classList.add("is-visible"));
 }
+
+// Scroll-driven motion: header hide/show, hero and photo parallax, the steps progress line.
+const heroMedia = document.getElementById("hero-media");
+const parallaxItems = [...document.querySelectorAll("[data-parallax]")];
+const stepsLine = document.getElementById("steps-line");
+const steps = [...document.querySelectorAll("#flow li")];
+const sectionLinks = [...nav.querySelectorAll('a[href^="#"]')];
+const sections = sectionLinks.map((link) => document.querySelector(link.getAttribute("href")));
+let lastY = window.scrollY;
+let ticking = false;
+
+const onFrame = () => {
+  ticking = false;
+  const y = window.scrollY;
+  const vh = window.innerHeight;
+
+  // Header slides away on the way down and returns on the way up.
+  const menuOpen = nav.classList.contains("is-open");
+  if (!menuOpen && Math.abs(y - lastY) > 6) {
+    header.classList.toggle("is-hidden", y > lastY && y > 160);
+    lastY = y;
+  }
+
+  // Underline the nav link of the section in view.
+  let currentIndex = -1;
+  sections.forEach((section, index) => {
+    if (section && section.getBoundingClientRect().top <= vh * 0.4) currentIndex = index;
+  });
+  sectionLinks.forEach((link, index) => link.classList.toggle("is-current", index === currentIndex));
+
+  if (stepsLine) {
+    const rect = stepsLine.getBoundingClientRect();
+    const progress = Math.min(1, Math.max(0, (vh * 0.85 - rect.top) / (vh * 0.5)));
+    stepsLine.style.setProperty("--p", reduceMotion ? 1 : progress.toFixed(3));
+    steps.forEach((step, index) => step.classList.toggle("is-on", progress >= (index + 0.5) / steps.length));
+  }
+
+  if (reduceMotion) return;
+  if (heroMedia && y < vh * 1.2) heroMedia.style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0)`;
+  for (const item of parallaxItems) {
+    const rect = item.getBoundingClientRect();
+    if (rect.bottom < -200 || rect.top > vh + 200) continue;
+    const offset = rect.top + rect.height / 2 - vh / 2;
+    item.style.translate = `0 ${(-offset * Number(item.dataset.parallax)).toFixed(1)}px`;
+  }
+};
+const requestFrame = () => {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(onFrame);
+};
+window.addEventListener("scroll", requestFrame, { passive: true });
+window.addEventListener("resize", requestFrame);
+onFrame();
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
