@@ -112,7 +112,7 @@
 .hc-seg label { cursor: pointer; }
 .hc-seg label + label { border-left: 1px solid #e3e6eb; }
 .hc-seg input { position: absolute; opacity: 0; pointer-events: none; }
-.hc-seg span { display: grid; place-items: center; height: 48px; font-size: .95rem; font-weight: 500; color: #7c8798; transition: background-color .2s, color .2s; }
+.hc-seg span { display: grid; place-items: center; height: 48px; padding-inline: 4px; font-size: .9rem; white-space: nowrap; font-weight: 500; color: #7c8798; transition: background-color .2s, color .2s; }
 .hc-seg input:checked + span { background: var(--ink); color: #fff; }
 .hc-seg input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: -3px; }
 .hc-input {

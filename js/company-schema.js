@@ -84,8 +84,11 @@ export const TABLES = {
       { name: "status", label: "Status", type: "select", required: true, default: "PLANNED", list: true,
         options: { PLANNED: "Planned", LOADING: "Loading", IN_TRANSIT: "In transit", UNLOADING: "Unloading", DELIVERED: "Delivered", CANCELLED: "Cancelled" },
         tones: { LOADING: "is-live", IN_TRANSIT: "is-live", UNLOADING: "is-live", DELIVERED: "is-done", CANCELLED: "is-off" } },
-      // The next four are NOT in the schema document. A transport booking needs them,
+      // The next six are NOT in the schema document. A transport booking needs them,
       // so add them to the shipment table when the database is connected.
+      // Order and AWB numbers are what a customer can track a load by on the main page.
+      { name: "order_no", label: "Order number", type: "text", max: 40, upper: true, extra: true, hint: "The customer's order or PO number." },
+      { name: "awb_number", label: "AWB number", type: "text", max: 40, upper: true, extra: true },
       { name: "goods_description", label: "Goods", type: "text", max: 200, extra: true },
       { name: "required_vehicle_type", label: "Truck needed", type: "select", options: VEHICLE_TYPES, extra: true },
       { name: "distance_km", label: "Distance (km)", type: "number", min: 0, max: 10000, step: 1, extra: true },

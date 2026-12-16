@@ -34,7 +34,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="https://images.unsplash.com/photo-1651928977880-ffb2d963b6b4?auto=format&fit=crop&q=70&w=2000">
   <link rel="stylesheet" href="css/styles.css?v=20261216">
-  <link rel="stylesheet" href="css/home.css?v=20261216">
+  <link rel="stylesheet" href="css/home.css?v=20261216b">
 </head>
 <body class="home">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -106,6 +106,8 @@
               <div class="hc-seg" role="radiogroup" aria-label="Track by">
                 <label><input type="radio" name="by" value="trip" checked><span>Trip no</span></label>
                 <label><input type="radio" name="by" value="lr"><span>LR no</span></label>
+                <label><input type="radio" name="by" value="order"><span>Order no</span></label>
+                <label><input type="radio" name="by" value="awb"><span>AWB</span></label>
               </div>
               <label class="sr-only" for="hc-track-no">Trip number</label>
               <input class="hc-input" id="hc-track-no" name="number" type="text" maxlength="40" autocomplete="off" placeholder="Enter your trip number" required>
@@ -121,10 +123,10 @@
               <div class="hc-route">
                 <div class="hc-route-line" aria-hidden="true"><i></i><b></b><i class="pin"></i></div>
                 <div class="hc-route-fields">
-                  <label class="sr-only" for="hc-from">Pickup city</label>
-                  <input class="hc-input" id="hc-from" name="from" type="text" maxlength="150" placeholder="Enter pickup city" required>
-                  <label class="sr-only" for="hc-to">Delivery city</label>
-                  <input class="hc-input" id="hc-to" name="to" type="text" maxlength="150" placeholder="Enter delivery city" required>
+                  <label class="sr-only" for="hc-from">Pickup PIN code</label>
+                  <input class="hc-input" id="hc-from" name="from" type="text" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" autocomplete="off" placeholder="Enter pickup PIN code" required>
+                  <label class="sr-only" for="hc-to">Delivery PIN code</label>
+                  <input class="hc-input" id="hc-to" name="to" type="text" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" autocomplete="off" placeholder="Enter delivery PIN code" required>
                 </div>
               </div>
               <button class="btn btn-ink btn-block" type="submit">Get a quote</button>
@@ -287,11 +289,11 @@
           <input id="q-email" name="email" type="email" autocomplete="email" maxlength="150">
         </div>
         <div class="field">
-          <label for="q-from">Pickup city</label>
+          <label for="q-from">Pickup city or PIN code</label>
           <input id="q-from" name="pickup_location" type="text" maxlength="150" placeholder="e.g. Chennai" required>
         </div>
         <div class="field">
-          <label for="q-to">Delivery city</label>
+          <label for="q-to">Delivery city or PIN code</label>
           <input id="q-to" name="delivery_location" type="text" maxlength="150" placeholder="e.g. Pune" required>
         </div>
         <div class="field">
@@ -365,6 +367,6 @@
     </div>
   </footer>
 
-  <script type="module" src="js/main.js?v=20261216"></script>
+  <script type="module" src="js/main.js?v=20261216b"></script>
 </body>
 </html>

@@ -10,8 +10,8 @@ const MESSAGES = {
   company_name: "Enter your company name.",
   mobile_number: "Enter a valid mobile number.",
   email: "Enter a valid email address.",
-  pickup_location: "Enter the pickup city.",
-  delivery_location: "Enter the delivery city.",
+  pickup_location: "Enter the pickup city or PIN code.",
+  delivery_location: "Enter the delivery city or PIN code.",
   weight_tonnes: "Enter a weight between 0.1 and 1000 tonnes.",
   pickup_date: "Pick today or a later date.",
 };

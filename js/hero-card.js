@@ -13,6 +13,8 @@ const STATUS = {
 const KINDS = {
   trip: { label: "Trip number", hint: "Enter your trip number", column: "shipment_no" },
   lr: { label: "LR number", hint: "Enter your LR number", column: "lr_number" },
+  order: { label: "Order number", hint: "Enter your order number", column: "order_no" },
+  awb: { label: "AWB number", hint: "Enter your AWB number", column: "awb_number" },
 };
 
 const el = (tag, className, text) => {
@@ -22,11 +24,13 @@ const el = (tag, className, text) => {
   return node;
 };
 const key = (value) => String(value ?? "").replace(/[\s/-]/g, "").toUpperCase();
+const PIN = /^[1-9]\d{5}$/; // India PIN code: six digits, never starting with 0
 const day = (value) => (value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null);
 
 function findTrip(column, number) {
   try {
-    return db.rows("shipment").find((s) => key(s[column]) === key(number)) ?? null;
+    const wanted = key(number);
+    return db.rows("shipment").find((s) => s[column] && key(s[column]) === wanted) ?? null;
   } catch {
     return null;
   }
@@ -105,23 +109,24 @@ export function initHeroCard() {
     }
     const trip = findTrip(kind().column, value);
     if (trip) show(result, tripCard(trip));
-    else show(result, `We could not find a trip with that ${kind().label.toLowerCase()}. Check the number, or call us.`, true);
+    else show(result, `We could not find a trip with that ${kind().label.replace(/^[A-Z][a-z]/, (m) => m.toLowerCase())}. Check the number, or call us.`, true);
   });
 
-  // Book: carry the two cities into the full quote form further down.
+  // Book: carry the two PIN codes into the full quote form further down.
   const ship = document.getElementById("hc-ship-form");
   const shipNote = document.getElementById("hc-ship-result");
   ship.addEventListener("input", (event) => {
+    event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
     event.target.removeAttribute("aria-invalid");
     shipNote.hidden = true;
   });
   ship.addEventListener("submit", (event) => {
     event.preventDefault();
     const fields = [ship.elements.from, ship.elements.to];
-    const bad = fields.find((f) => !f.value.trim());
+    const bad = fields.find((f) => !PIN.test(f.value.trim()));
     if (bad) {
       bad.setAttribute("aria-invalid", "true");
-      show(shipNote, bad === fields[0] ? "Enter the pickup city." : "Enter the delivery city.", true);
+      show(shipNote, `Enter the 6-digit ${bad === fields[0] ? "pickup" : "delivery"} PIN code.`, true);
       bad.focus();
       return;
     }
