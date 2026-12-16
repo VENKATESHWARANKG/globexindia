@@ -1,4 +1,5 @@
 import { initQuoteForm } from "./quote-form.js";
+import { initHeroCard } from "./hero-card.js";
 
 document.documentElement.classList.add("js");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -155,3 +156,4 @@ onFrame();
 document.getElementById("year").textContent = new Date().getFullYear();
 
 initQuoteForm();
+initHeroCard();
