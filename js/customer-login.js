@@ -10,11 +10,11 @@ wireMobileLogin({
   account: CONFIGURED ? accountFields() : null,
   async onValid(digits, password, creating) {
     await (creating ? customer.signUp(digits, password) : customer.signIn(digits, password));
-    location.assign("dashboard/");
+    location.assign(`dashboard/${location.hash}`);
   },
 });
 
-// Already signed in? Skip straight to the dashboard.
+// Already signed in? Skip straight to the dashboard, or to the page asked for (e.g. #book from the main page).
 const mobile = await Promise.resolve(customer.mobile()).catch(() => null);
-if (mobile) location.replace("dashboard/");
+if (mobile) location.replace(`dashboard/${location.hash}`);
 else document.body.classList.remove("tk-wait");

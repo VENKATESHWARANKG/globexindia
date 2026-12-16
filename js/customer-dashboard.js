@@ -127,6 +127,15 @@ const resetBookDate = () => {
   bookForm.elements.pickup_date.value = dayOffset(1);
 };
 resetBookDate();
+// A route chosen on the main page's Book a truck card (js/hero-card.js) starts the form off.
+try {
+  const draft = JSON.parse(sessionStorage.getItem("globeexpress-book-draft"));
+  sessionStorage.removeItem("globeexpress-book-draft");
+  if (draft?.from) bookForm.elements.from_city.value = String(draft.from).slice(0, 100);
+  if (draft?.to) bookForm.elements.to_city.value = String(draft.to).slice(0, 100);
+} catch {
+  /* no usable draft: leave the form empty */
+}
 bookForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   setMsg($("book-msg"), "", "");

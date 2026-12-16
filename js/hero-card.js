@@ -1,6 +1,7 @@
 // The floating card on the main page hero: track a trip, or start a quote.
 // Trips are read from the same store the portals use (this browser, for now).
 import { db } from "./company-store.js";
+import { attachPinPicker, placeName } from "./pin-picker.js";
 
 const STATUS = {
   PLANNED: ["Planned", ""],
@@ -17,6 +18,9 @@ const KINDS = {
   awb: { label: "AWB number", hint: "Enter your AWB number", column: "awb_number" },
 };
 
+/** Where the Book a truck card leaves the route for the customer portal's booking form. */
+export const BOOK_DRAFT = "globeexpress-book-draft";
+
 const el = (tag, className, text) => {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -24,7 +28,6 @@ const el = (tag, className, text) => {
   return node;
 };
 const key = (value) => String(value ?? "").replace(/[\s/-]/g, "").toUpperCase();
-const PIN = /^[1-9]\d{5}$/; // India PIN code: six digits, never starting with 0
 const day = (value) => (value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null);
 
 function findTrip(column, number) {
@@ -112,30 +115,29 @@ export function initHeroCard() {
     else show(result, `We could not find a trip with that ${kind().label.replace(/^[A-Z][a-z]/, (m) => m.toLowerCase())}. Check the number, or call us.`, true);
   });
 
-  // Book: carry the two PIN codes into the full quote form further down.
+  // Book: pick the two PIN codes, then carry them to the customer portal's booking form.
   const ship = document.getElementById("hc-ship-form");
   const shipNote = document.getElementById("hc-ship-result");
+  const pickers = ["from", "to"].map((name) => attachPinPicker(ship.elements[name], document.getElementById(`hc-${name}-list`)));
+  const place = (p) => (p.area ? `${placeName(p)} ${p.pin}` : p.pin);
   ship.addEventListener("input", (event) => {
-    event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
     event.target.removeAttribute("aria-invalid");
     shipNote.hidden = true;
   });
   ship.addEventListener("submit", (event) => {
     event.preventDefault();
     const fields = [ship.elements.from, ship.elements.to];
-    const bad = fields.find((f) => !PIN.test(f.value.trim()));
+    const places = pickers.map((p) => p.value());
+    const bad = fields[places.findIndex((p) => !p)];
     if (bad) {
       bad.setAttribute("aria-invalid", "true");
-      show(shipNote, `Enter the 6-digit ${bad === fields[0] ? "pickup" : "delivery"} PIN code.`, true);
+      show(shipNote, `Choose the ${bad === fields[0] ? "pickup" : "delivery"} area from the list, or type its 6-digit PIN code.`, true);
       bad.focus();
       return;
     }
-    const quote = document.getElementById("quote-form");
-    const again = document.getElementById("quote-again");
-    if (quote.hidden) again.click();
-    quote.elements.pickup_location.value = fields[0].value.trim();
-    quote.elements.delivery_location.value = fields[1].value.trim();
-    document.getElementById("quote").scrollIntoView({ behavior: "smooth", block: "start" });
-    quote.elements.contact_name.focus({ preventScroll: true });
+    // The customer portal picks this up on its booking form. Its login page
+    // sends a signed-in customer straight on, keeping the #book.
+    sessionStorage.setItem(BOOK_DRAFT, JSON.stringify({ from: place(places[0]), to: place(places[1]) }));
+    location.assign("customer/#book");
   });
 }

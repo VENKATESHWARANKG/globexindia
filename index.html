@@ -34,7 +34,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="https://images.unsplash.com/photo-1651928977880-ffb2d963b6b4?auto=format&fit=crop&q=70&w=2000">
   <link rel="stylesheet" href="css/styles.css?v=20261216">
-  <link rel="stylesheet" href="css/home.css?v=20261216b">
+  <link rel="stylesheet" href="css/home.css?v=20261216c">
 </head>
 <body class="home">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -123,13 +123,19 @@
               <div class="hc-route">
                 <div class="hc-route-line" aria-hidden="true"><i></i><b></b><i class="pin"></i></div>
                 <div class="hc-route-fields">
-                  <label class="sr-only" for="hc-from">Pickup PIN code</label>
-                  <input class="hc-input" id="hc-from" name="from" type="text" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" autocomplete="off" placeholder="Enter pickup PIN code" required>
-                  <label class="sr-only" for="hc-to">Delivery PIN code</label>
-                  <input class="hc-input" id="hc-to" name="to" type="text" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" autocomplete="off" placeholder="Enter delivery PIN code" required>
+                  <div class="hc-combo">
+                    <label class="sr-only" for="hc-from">Pickup PIN code or area</label>
+                    <input class="hc-input" id="hc-from" name="from" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Pickup PIN code or area" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hc-from-list" required>
+                    <ul class="hc-list" id="hc-from-list" role="listbox" aria-label="Pickup areas" hidden></ul>
+                  </div>
+                  <div class="hc-combo">
+                    <label class="sr-only" for="hc-to">Delivery PIN code or area</label>
+                    <input class="hc-input" id="hc-to" name="to" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Delivery PIN code or area" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hc-to-list" required>
+                    <ul class="hc-list" id="hc-to-list" role="listbox" aria-label="Delivery areas" hidden></ul>
+                  </div>
                 </div>
               </div>
-              <button class="btn btn-ink btn-block" type="submit">Get a quote</button>
+              <button class="btn btn-ink btn-block" type="submit">Book a truck</button>
               <p class="hc-result is-error" id="hc-ship-result" role="status" aria-live="polite" hidden></p>
             </form>
             <p class="hc-alt"><a href="customer/">Ship regularly? Open a customer account</a></p>
@@ -147,7 +153,6 @@
           <h2>Freight for every kind of load</h2>
           <p>Pick one service or let us run the whole lane. Each comes with tracking and a single invoice.</p>
         </div>
-        <a class="btn btn-ink" href="#quote">Request a quote</a>
       </div>
 
       <div class="svc-grid" data-stagger>
@@ -367,6 +372,6 @@
     </div>
   </footer>
 
-  <script type="module" src="js/main.js?v=20261216b"></script>
+  <script type="module" src="js/main.js?v=20261216d"></script>
 </body>
 </html>
