@@ -13,7 +13,7 @@
 //     number alone signs in.
 //
 // Every function here may return a promise: callers await them.
-import { db, bookTrip, setTripStatus, tripView } from "./company-store.js";
+import { db, bookTrip, setTripStatus, tripView, raiseTicket, ticketView } from "./company-store.js";
 // import { CONFIGURED, mobileAuth, rpc } from "./supabase-client.js";
 
 const KEY = "globeexpress-customer"; // the signed-in customer's mobile number
@@ -77,6 +77,19 @@ const local = {
     if (trip.status !== "PLANNED") fail("This trip has already started. Please call the office to change it.");
     setTripStatus(tripId, "CANCELLED");
   },
+  /** Raises a complaint ticket. It appears on the company Complaint tickets page. */
+  raiseTicket(f) {
+    const p = mine();
+    const trip = f.trip_id ? db.get("shipment", Number(f.trip_id)) : null;
+    if (f.trip_id && (!trip || (trip.to_party_id !== p.party_id && trip.from_party_id !== p.party_id))) fail("Booking not found.");
+    const id = raiseTicket({ raised_from: "CUSTOMER", raised_by_name: p.contact_person || p.party_name, mobile_number: p.mobile_number, party_id: p.party_id, shipment_id: trip?.shipment_id, category: f.category, subject: f.subject, description: f.description });
+    return ticketView(db.get("support_ticket", id));
+  },
+  /** This customer's own tickets, newest first, with the office's reply. */
+  tickets() {
+    const id = mine().party_id;
+    return db.rows("support_ticket").filter((t) => t.raised_from === "CUSTOMER" && t.party_id === id).sort((a, b) => b.ticket_id - a.ticket_id).map(ticketView);
+  },
 };
 
 // The same calls against Supabase. The database checks every value again.
@@ -91,6 +104,8 @@ const local = {
 //   book: (f) => rpc("cust_book", { p: { from: f.from, to: f.to, goods: f.goods, weight_kg: Math.round(f.weight_t * 1000), vehicle_type: f.vehicle_type, pickup_date: f.pickup_date, remarks: f.remarks } }),
 //   bookings: () => rpc("cust_bookings"),
 //   cancel: (tripId) => rpc("cust_cancel", { p_trip: tripId }),
+//   raiseTicket: (f) => rpc("cust_raise_ticket", { p: f }),
+//   tickets: () => rpc("cust_tickets"),
 // };
 
 // export const customer = CONFIGURED ? remote : local;

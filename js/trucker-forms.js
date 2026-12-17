@@ -31,6 +31,10 @@ const RULES = {
   goods: (v) => (v.length < 2 ? "Say what is being moved." : ""),
   weight_t: (v) => (!(Number(v) >= 0.1 && Number(v) <= 1000) ? "Enter a weight between 0.1 and 1000 tonnes." : ""),
   pickup_date: (v) => (!v ? "Choose the pickup date." : v < today() ? "Choose today or a later date." : ""),
+  // Help and complaints (both portals)
+  ticket_category: (v) => (!v ? "Choose what it is about." : ""),
+  ticket_subject: (v) => (v.length < 5 ? "Enter a short subject." : ""),
+  ticket_details: (v) => (v.length < 10 ? "Describe what went wrong, in a sentence or two." : ""),
   doc_file: (v, input) => {
     const file = input.files?.[0];
     if (!file) return "";
@@ -65,7 +69,7 @@ function mark(input, message) {
 /** Checks every field, shows messages, and returns the first bad input (or null). */
 export function validate(form) {
   let firstBad = null;
-  for (const input of form.querySelectorAll(".tk-field input, .tk-field select")) {
+  for (const input of form.querySelectorAll(".tk-field input, .tk-field select, .tk-field textarea")) {
     const value = input.type === "file" ? input.value : input.value.trim();
     const message = RULES[input.name]?.(value, input) ?? "";
     mark(input, message);
@@ -78,7 +82,7 @@ export function validate(form) {
 export function wire(form) {
   // Clearing a form also clears any error messages left on it.
   form.addEventListener("reset", () => {
-    for (const input of form.querySelectorAll(".tk-field.has-error input, .tk-field.has-error select")) mark(input, "");
+    for (const input of form.querySelectorAll(".tk-field.has-error input, .tk-field.has-error select, .tk-field.has-error textarea")) mark(input, "");
   });
   form.addEventListener("change", (event) => event.target.dispatchEvent(new Event("input", { bubbles: true })));
   form.addEventListener("input", (event) => {

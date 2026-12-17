@@ -37,6 +37,7 @@
       <a href="#history" data-view="history">History</a>
       <a href="#expenses" data-view="expenses">Expense logger</a>
       <a href="#documents" data-view="documents">Documents</a>
+      <a href="#help" data-view="help">Help and complaints <b class="tk-count" id="count-tickets"></b></a>
     </nav>
 
     <main class="tk-dash">
@@ -269,6 +270,41 @@
           </div>
         </form>
         <div class="tk-panel"><div id="documents"></div></div>
+      </section>
+      <!-- Help and complaints -->
+      <section class="tk-view" id="view-help" aria-labelledby="help-title" hidden>
+        <div class="tk-hello">
+          <h1 id="help-title">Help and complaints</h1>
+          <p>Tell us what went wrong. Our customer care team replies here.</p>
+        </div>
+        <form class="tk-panel" id="ticket-form" novalidate>
+          <div class="tk-grid">
+            <div class="tk-field">
+              <label for="t-category">What is it about?</label>
+              <select id="t-category" name="ticket_category" required></select>
+            </div>
+            <div class="tk-field">
+              <label for="t-trip">About trip <span class="optional">optional</span></label>
+              <select id="t-trip" name="ticket_trip"></select>
+            </div>
+            <div class="tk-field wide">
+              <label for="t-subject">Subject</label>
+              <input id="t-subject" name="ticket_subject" type="text" maxlength="150" placeholder="e.g. Freight for my last trip is not paid" required>
+            </div>
+            <div class="tk-field wide">
+              <label for="t-details">What happened?</label>
+              <textarea id="t-details" name="ticket_details" rows="4" maxlength="2000" required></textarea>
+            </div>
+          </div>
+          <div class="tk-actions" style="margin-top:18px">
+            <button class="btn btn-accent" type="submit">Raise complaint</button>
+            <p class="tk-msg" id="ticket-msg" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+        <div class="tk-panel">
+          <div class="tk-panel-head"><h2>My tickets</h2></div>
+          <div class="tk-tickets" id="tickets"></div>
+        </div>
       </section>
     </main>
   </div>

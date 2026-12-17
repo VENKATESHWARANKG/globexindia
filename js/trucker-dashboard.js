@@ -1,5 +1,6 @@
 import { api, guard, go, reveal, pageError, formatMobile, dayOffset, VEHICLE_TYPES, EXPENSE_TYPES, DOC_TYPES } from "./trucker-api.js";
 import { validate, wire, truckValues, setMsg } from "./trucker-forms.js";
+import { initTickets } from "./ticket-ui.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, className) => {
@@ -67,11 +68,18 @@ async function refresh() {
   renderHistory();
   renderExpenses();
   renderDocuments();
+  await renderTickets();
 }
+
+const renderTickets = initTickets({
+  raise: (f) => api.raiseTicket(f),
+  list: () => api.tickets(),
+  trips: async () => [...data.trips].sort((a, b) => b.id - a.id).map((t) => [t.id, `${t.trip_no} · ${t.from} to ${t.to}`]),
+});
 
 // ------------------------------------------------------------------ Sidebar
 
-const VIEWS = ["overview", "goods", "profile", "history", "expenses", "documents"];
+const VIEWS = ["overview", "goods", "profile", "history", "expenses", "documents", "help"];
 function showView() {
   const wanted = location.hash.slice(1);
   const view = VIEWS.includes(wanted) ? wanted : "overview";

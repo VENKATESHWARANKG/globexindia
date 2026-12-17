@@ -3,6 +3,7 @@ import { formatMobile } from "./mobile.js";
 import { validate, wire, setMsg } from "./trucker-forms.js";
 import { VEHICLE_TYPES } from "./trucker-api.js";
 import { dayOffset } from "./company-store.js";
+import { initTickets } from "./ticket-ui.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, className) => {
@@ -24,7 +25,7 @@ let mobile = "";
 
 // ------------------------------------------------------------------ Sidebar
 
-const VIEWS = ["bookings", "book", "details"];
+const VIEWS = ["bookings", "book", "help", "details"];
 function showView() {
   const wanted = location.hash.slice(1);
   // Until the company details are saved, that form is the only page.
@@ -164,6 +165,7 @@ bookForm.addEventListener("submit", async (event) => {
     bookForm.reset();
     resetBookDate();
     await renderBookings();
+    await renderTickets(); // the new trip can now be chosen on a complaint
     setMsg($("bookings-msg"), `Booked: ${trip.trip_no}, ${trip.from} to ${trip.to}. Our trip desk will assign a truck and confirm the rate.`, "ok");
     location.hash = "bookings";
   } catch (error) {
@@ -171,6 +173,14 @@ bookForm.addEventListener("submit", async (event) => {
   } finally {
     send.disabled = false;
   }
+});
+
+// ------------------------------------------------------ Help and complaints
+
+const renderTickets = initTickets({
+  raise: (f) => customer.raiseTicket(f),
+  list: () => customer.tickets(),
+  trips: async () => (await customer.bookings()).map((t) => [t.id, `${t.trip_no} · ${t.from} to ${t.to}`]),
 });
 
 // ---------------------------------------------------------- Company details
@@ -212,6 +222,7 @@ detailsForm.addEventListener("submit", async (event) => {
     me = await customer.me();
     fillDetails();
     await renderBookings();
+    await renderTickets();
   } catch (error) {
     return setMsg($("details-msg"), error.message, "error");
   } finally {
@@ -237,6 +248,7 @@ try {
     me = await customer.me();
     fillDetails();
     if (me) await renderBookings();
+    if (me) await renderTickets();
     showView();
     document.body.classList.remove("tk-wait");
   }

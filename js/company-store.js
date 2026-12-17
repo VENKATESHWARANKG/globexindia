@@ -11,7 +11,7 @@
 //
 // The Supabase calls are commented out for now (see supabase-client.js), so
 // only the browser backend runs.
-import { TABLES, ROLES, FINANCE_PAGES } from "./company-schema.js";
+import { TABLES, ROLES, FINANCE_PAGES, TICKET_CATEGORIES, TICKET_DONE } from "./company-schema.js";
 import { ONLINE } from "./supabase-client.js";
 // import { ONLINE, client, run, allRows } from "./supabase-client.js";
 
@@ -29,7 +29,11 @@ for (const old of ["globeexpress-data-v2", "globeexpress-finance-v1"]) {
 function load() {
   try {
     const state = JSON.parse(localStorage.getItem(KEY));
-    if (state?.data) return state;
+    if (state?.data) {
+      // A table added to the portal later has no list in an older record set yet.
+      for (const name of Object.keys(TABLES)) state.data[name] ??= [];
+      return state;
+    }
   } catch {
     /* fall through to an empty record set */
   }
@@ -344,5 +348,50 @@ export function tripView(trip) {
     driver_name: trip.driver_id ? db.get("driver", trip.driver_id)?.driver_name ?? null : null,
     transporter_name: trip.transporter_id ? db.get("transporter", trip.transporter_id)?.transporter_name ?? null : null,
     dispatched_at: trip.dispatched_at, expected_at: trip.expected_at, delivered_at: trip.delivered_at,
+  };
+}
+
+// -------------------------------------------------------------- Complaint tickets
+// Raised in the customer and truck captain portals, or added by staff, and
+// worked on the company portal's Complaint tickets page.
+
+/** Next free ticket number, like TKT-0007. */
+function nextTicketNo() {
+  const used = db.rows("support_ticket").map((t) => Number(/^TKT-(\d+)$/.exec(t.ticket_no ?? "")?.[1] ?? 0));
+  return `TKT-${String(Math.max(0, ...used) + 1).padStart(4, "0")}`;
+}
+
+/**
+ * Fills in what staff do not type on a ticket: its number and time when it is
+ * new, and when it was resolved. `before` is the saved row when editing.
+ */
+export function stampTicket(values, before) {
+  if (!before) {
+    values.ticket_no = nextTicketNo();
+    values.created_at = nowLocal();
+  }
+  values.resolved_at = TICKET_DONE.includes(values.status) ? before?.resolved_at ?? nowLocal() : null;
+  return values;
+}
+
+/** Adds an open ticket from a portal. Returns its ticket_id (a promise with Supabase). */
+export function raiseTicket({ raised_from, raised_by_name, mobile_number, party_id, transporter_id, shipment_id, category, subject, description }) {
+  const title = (subject ?? "").trim();
+  const text = (description ?? "").trim();
+  if (!TICKET_CATEGORIES[category]) throw new Error("Choose what the complaint is about.");
+  if (title.length < 5) throw new Error("Enter a short subject.");
+  if (text.length < 10) throw new Error("Describe what went wrong.");
+  return db.insert("support_ticket", stampTicket({
+    raised_from, raised_by_name, mobile_number, party_id: party_id ?? null, transporter_id: transporter_id ?? null, shipment_id: shipment_id ?? null,
+    category, priority: "NORMAL", subject: title.slice(0, 150), description: text.slice(0, 2000), status: "OPEN", assigned_to_id: null, resolution: null,
+  }, null));
+}
+
+/** A ticket as the person who raised it sees it. */
+export function ticketView(ticket) {
+  return {
+    id: ticket.ticket_id, ticket_no: ticket.ticket_no, created_at: ticket.created_at, category: ticket.category, subject: ticket.subject,
+    description: ticket.description, status: ticket.status, resolution: ticket.resolution, resolved_at: ticket.resolved_at,
+    trip_no: ticket.shipment_id ? db.get("shipment", ticket.shipment_id)?.shipment_no ?? null : null,
   };
 }

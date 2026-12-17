@@ -14,7 +14,7 @@
 //
 // The pages only ever call the functions on `api` below.
 
-import { db, nextStatus, setTripStatus, tripView, dayOffset } from "./company-store.js";
+import { db, nextStatus, setTripStatus, tripView, dayOffset, raiseTicket, ticketView } from "./company-store.js";
 // import { CONFIGURED, mobileAuth, rpc } from "./supabase-client.js";
 
 export { dayOffset };
@@ -176,6 +176,20 @@ const local = {
     return db.rows("shipment").filter((s) => s.transporter_id === me.transporter_id).map(tripView);
   },
 
+  // ---- Complaint tickets: they appear on the company Complaint tickets page
+  async raiseTicket(f) {
+    const me = mine();
+    const trip = f.trip_id ? db.get("shipment", Number(f.trip_id)) : null;
+    if (f.trip_id && (!trip || trip.transporter_id !== me.transporter_id)) fail("Trip not found.");
+    const id = raiseTicket({ raised_from: "CAPTAIN", raised_by_name: me.contact_person || me.transporter_name, mobile_number: me.mobile_number, transporter_id: me.transporter_id, shipment_id: trip?.shipment_id, category: f.category, subject: f.subject, description: f.description });
+    return ticketView(db.get("support_ticket", id));
+  },
+  /** The captain's own tickets, newest first, with the office's reply. */
+  async tickets() {
+    const me = mine();
+    return db.rows("support_ticket").filter((t) => t.raised_from === "CAPTAIN" && t.transporter_id === me.transporter_id).sort((a, b) => b.ticket_id - a.ticket_id).map(ticketView);
+  },
+
   // ---- Profile
   async updateProfile(f) {
     const me = mine();
@@ -258,6 +272,8 @@ const local = {
 //   acceptLoad: (loadId, vehicleId) => rpc("cap_accept_load", { p_load: loadId, p_vehicle: Number(vehicleId) || fail("Choose one of your trucks.") }),
 //   advanceTrip: (tripId) => rpc("cap_advance_trip", { p_trip: tripId }),
 //   trips: () => rpc("cap_trips"),
+//   raiseTicket: (f) => rpc("cap_raise_ticket", { p: f }),
+//   tickets: () => rpc("cap_tickets"),
 //   updateProfile: (f) => rpc("cap_update_profile", { p: f }),
 //   expenses: expenseNotes.list,
 //   addExpense: expenseNotes.add,

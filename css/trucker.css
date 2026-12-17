@@ -215,3 +215,16 @@
   .tk-grid-3, .tk-filters { grid-template-columns: minmax(0, 1fr); }
 }
 .tk-rate { font-size: .86rem; color: var(--muted); }
+
+/* Help and complaints (customer and truck captain portals) */
+.tk-field textarea { width: 100%; min-height: 104px; margin-top: 6px; padding: 10px 12px; border: 1px solid #cfd6df; border-radius: 10px; font: 400 1rem var(--font-body); color: var(--text); background: #fff; resize: vertical; }
+.tk-field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,122,26,.22); }
+.tk-field.has-error textarea { border-color: var(--err); }
+.tk-tickets { display: grid; gap: 12px; }
+.tk-ticket { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 8px; }
+.tk-ticket-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.tk-ticket-head small { font-size: .78rem; font-weight: 600; letter-spacing: .04em; color: var(--muted); }
+.tk-ticket h3 { font-size: 1.3rem; text-transform: uppercase; }
+.tk-ticket p { margin: 0; font-size: .92rem; white-space: pre-line; overflow-wrap: anywhere; }
+.tk-ticket-reply { background: var(--tint); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 14px; display: grid; gap: 4px; }
+.tk-ticket-reply b { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: #3a4656; }

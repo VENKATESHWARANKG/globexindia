@@ -1,8 +1,8 @@
 // Company portal: sidebar, dashboard and one generic list + form screen that is
 // driven by the table definitions in company-schema.js.
-import { TABLES, GROUPS, FORMATS, UPPER_FORMATS, ROLES, FINANCE_PAGES } from "./company-schema.js";
+import { TABLES, GROUPS, FORMATS, UPPER_FORMATS, ROLES, FINANCE_PAGES, TICKET_DONE } from "./company-schema.js";
 import { renderFinance, financeTiles, resetFinance } from "./company-finance.js";
-import { db, session, dayOffset, pagesFor, visibleRows, bookTrip, setTripStatus, nextStatus, ONLINE } from "./company-store.js";
+import { db, session, dayOffset, pagesFor, visibleRows, bookTrip, setTripStatus, nextStatus, stampTicket, ONLINE } from "./company-store.js";
 import { cleanVehicleNumber } from "./trucker-api.js";
 
 const $ = (id) => document.getElementById(id);
@@ -30,7 +30,7 @@ const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "IN
 const number = new Intl.NumberFormat("en-IN");
 
 // Which column each list can be filtered by.
-const FILTER_BY = { quote_request: "status", app_user: "role", shipment: "status", shipment_event: "event_type", vehicle: "ownership", vehicle_document: "doc_type", party: "party_type", party_address: "address_type", employee: "employment_type" };
+const FILTER_BY = { quote_request: "status", support_ticket: "status", app_user: "role", shipment: "status", shipment_event: "event_type", vehicle: "ownership", vehicle_document: "doc_type", party: "party_type", party_address: "address_type", employee: "employment_type" };
 
 const titleOf = (table, id) => {
   const row = id == null ? null : db.get(table, id);
@@ -167,6 +167,7 @@ function renderDashboard() {
   const licences = rowsOf("driver").filter((d) => d.is_active && expiryFlag(d.license_expiry));
   const customers = db.rows("party").filter((p) => p.party_type !== "SUPPLIER");
   const newLeads = db.rows("quote_request").filter((q) => q.status === "NEW");
+  const openTickets = db.rows("support_ticket").filter((t) => !TICKET_DONE.includes(t.status));
 
   const head = el("div", null, "tk-hello");
   head.append(
@@ -191,6 +192,7 @@ function renderDashboard() {
   stat(planned.length, "Planned trips", "shipment");
   stat(waiting.length, "Bookings awaiting a truck", "shipment", waiting.length > 0);
   stat(newLeads.length, "New leads", "quote_request", newLeads.length > 0);
+  stat(openTickets.length, "Open complaint tickets", "support_ticket", openTickets.length > 0);
   stat(customers.length, "Customers", "party");
   stat(db.rows("employee").filter((e) => e.is_active).length, "Employees", "employee");
   stat(docs.length, "Truck papers expiring", "vehicle_document", docs.length > 0);
@@ -220,6 +222,20 @@ function renderDashboard() {
     );
     panels.push(tripsPanel);
   }
+  // Customer care: complaints still open, and quote requests nobody has answered yet
+  const carePanel = (title, table, names, rows, linkLabel, emptyText) => {
+    const cols = names.map((name) => TABLES[table].columns.find((c) => c.name === name));
+    const panel = el("section", null, "tk-panel");
+    const panelHead = el("div", null, "tk-panel-head");
+    const all = el("a", linkLabel, "btn btn-ghost-dark");
+    all.href = `#${table}`;
+    panelHead.append(el("h2", title), all);
+    const newest = [...rows].sort((a, b) => b[TABLES[table].pk] - a[TABLES[table].pk]);
+    panel.append(panelHead, rows.length ? buildTable(cols.map((c) => ({ label: c.label })), newest.map((r) => cols.map((c) => display(c, r)))) : el("p", emptyText, "tk-empty"));
+    return panel;
+  };
+  if (can("support_ticket")) panels.push(carePanel("Open complaint tickets", "support_ticket", ["ticket_no", "created_at", "raised_from", "raised_by_name", "category", "subject", "priority", "status"], openTickets, "All tickets", "No complaint tickets are open."));
+  if (can("quote_request")) panels.push(carePanel("New quote requests", "quote_request", ["company_name", "contact_name", "mobile_number", "pickup_location", "delivery_location", "cargo_description", "weight_tonnes", "pickup_date", "source"], newLeads, "All leads", "No new quote requests."));
   if (!can("vehicle")) {
     if (stats.children.length === 0 && panels.length === 0) panels.push(el("p", "No pages have been given to you yet. Ask an admin for access.", "tk-empty"));
     view.replaceChildren(head, stats, ...panels);
@@ -384,6 +400,12 @@ function rowActions(table, row) {
         renderList(table, `Trip ${row.shipment_no} is now ${TABLES.shipment.columns.find((c) => c.name === "status").options[next].toLowerCase()}.`);
       });
     }]];
+  }
+  if (table === "support_ticket" && row.status === "OPEN") {
+    return [["Take it", () => saving(async () => {
+      await db.update(table, row.ticket_id, { status: "IN_PROGRESS", assigned_to_id: user.user_id });
+      renderList(table, `${row.ticket_no} is now in progress and assigned to you.`);
+    })]];
   }
   if (table === "quote_request" && !row.shipment_id && row.status !== "LOST") return [["Convert to trip", () => saving(() => convertLead(row))]];
   return [];
@@ -686,6 +708,7 @@ function buildForm(table, row, message) {
 
     // A trip whose status was changed here gets the same times and trip event as the quick buttons.
     const newStatus = table === "shipment" && editing && values.status !== row.status ? values.status : null;
+    if (table === "support_ticket") stampTicket(values, editing ? row : null);
     save.disabled = true;
     msg.className = "tk-msg";
     msg.textContent = "Saving…";

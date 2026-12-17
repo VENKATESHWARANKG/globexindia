@@ -13,7 +13,7 @@
 
 const STATES = "Tamil Nadu";
 
-export const GROUPS = ["Operations", "Finance", "Fleet", "Parties", "Organisation", "Admin"];
+export const GROUPS = ["Operations", "Customer care", "Finance", "Fleet", "Parties", "Organisation", "Admin"];
 
 // Finance pages. They are drawn by company-finance.js and keep their data in
 // Supabase (see js/finance-store.js), not in TABLES. Access works the same way:
@@ -41,11 +41,18 @@ export const ROLES = {
     scope: { vehicle: (r) => r.ownership === "OWN", driver: (r) => !r.transporter_id },
   },
   ACCOUNTANT: { label: "Finance", about: "Orders, invoices, payments, receivables and ledgers.", pages: ["fin_overview", "sales_order", "sales_invoice", "payment_receipt", "receivables", "payment_voucher", "ledger", "party", "party_address"] },
+  CUSTOMER_EXECUTIVE: { label: "Customer executive", about: "Quote requests and complaint tickets from every portal.", pages: ["quote_request", "support_ticket"] },
   FLEET_MANAGER: {
     label: "Fleet manager", about: "Fleet companies, freelance truck owners and their trucks.", pages: ["transporter", "vehicle", "vehicle_document", "driver"],
     scope: { vehicle: (r) => r.ownership !== "OWN", driver: (r) => Boolean(r.transporter_id) },
   },
 };
+
+// Complaint tickets. The customer and truck captain portals offer the same categories.
+export const TICKET_CATEGORIES = { DELAY: "Late pickup or delivery", DAMAGE: "Damaged or missing goods", BILLING: "Billing or payment", STAFF: "Driver or staff behaviour", BOOKING: "Booking or truck", APP: "Website or app", OTHER: "Something else" };
+export const TICKET_STATUS = { OPEN: "Open", IN_PROGRESS: "In progress", WAITING: "Waiting for reply", RESOLVED: "Resolved", CLOSED: "Closed" };
+export const TICKET_TONES = { OPEN: "is-live", IN_PROGRESS: "is-warn", WAITING: "is-warn", RESOLVED: "is-done", CLOSED: "is-done" };
+export const TICKET_DONE = ["RESOLVED", "CLOSED"];
 
 const VEHICLE_TYPES = { TRUCK: "Truck", TRAILER: "Tractor-trailer", CONTAINER: "Container carrier", MINI_TRUCK: "Mini truck", TEMPO: "Tempo", VAN: "Van" };
 
@@ -132,6 +139,37 @@ export const TABLES = {
       { name: "shipment_id", label: "Converted to trip", type: "ref", ref: "shipment", readonly: true },
       { name: "remarks", label: "Notes", type: "textarea", max: 2000, wide: true },
     ],
+  },
+
+  // Not in the schema document: complaints raised in the customer and truck
+  // captain portals, or added by staff for a phone call
+  // (supabase/migrations/005_customer_care.sql defines this table).
+  support_ticket: {
+    label: "Complaint tickets", singular: "ticket", group: "Customer care", pk: "ticket_id",
+    about: "Complaints from the customer portal, the truck captain portal and phone calls, in one list. Take a ticket, reply, then resolve it.",
+    title: (r) => r.ticket_no ?? "Ticket",
+    columns: [
+      { name: "ticket_no", label: "Ticket no.", type: "text", readonly: true, list: true, hint: "Given automatically." },
+      { name: "created_at", label: "Raised at", type: "datetime", readonly: true, list: true },
+      { name: "raised_from", label: "Raised from", type: "select", required: true, default: "PHONE", list: true,
+        options: { CUSTOMER: "Customer portal", CAPTAIN: "Truck captain portal", COMPANY: "Company portal", PHONE: "Phone call" },
+        tones: { CUSTOMER: "is-live", CAPTAIN: "is-warn" } },
+      { name: "raised_by_name", label: "Raised by", type: "text", required: true, max: 150, list: true },
+      { name: "mobile_number", label: "Mobile number", type: "text", required: true, format: "mobile", list: true },
+      { name: "party_id", label: "Customer", type: "ref", ref: "party" },
+      { name: "transporter_id", label: "Fleet company", type: "ref", ref: "transporter", hint: "For a truck captain's ticket." },
+      { name: "shipment_id", label: "About trip", type: "ref", ref: "shipment" },
+      { name: "category", label: "Category", type: "select", required: true, list: true, options: TICKET_CATEGORIES },
+      { name: "priority", label: "Priority", type: "select", required: true, default: "NORMAL", list: true,
+        options: { LOW: "Low", NORMAL: "Normal", HIGH: "High", URGENT: "Urgent" }, tones: { HIGH: "is-warn", URGENT: "is-off" } },
+      { name: "subject", label: "Subject", type: "text", required: true, max: 150, list: true, wide: true },
+      { name: "description", label: "Complaint", type: "textarea", required: true, max: 2000, wide: true },
+      { name: "status", label: "Status", type: "select", required: true, default: "OPEN", list: true, options: TICKET_STATUS, tones: TICKET_TONES },
+      { name: "assigned_to_id", label: "Assigned to", type: "ref", ref: "app_user" },
+      { name: "resolution", label: "Reply to the person who raised it", type: "textarea", max: 2000, wide: true, hint: "They see this reply in their portal." },
+      { name: "resolved_at", label: "Resolved at", type: "datetime", readonly: true },
+    ],
+    rules: [(r) => (TICKET_DONE.includes(r.status) && !r.resolution ? ["resolution", "Write the reply before resolving or closing the ticket."] : null)],
   },
 
   shipment_event: {
