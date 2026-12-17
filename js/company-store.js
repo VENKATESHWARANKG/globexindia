@@ -152,8 +152,11 @@ export const session = {
 export function sampleUsers() {
   if (ONLINE) return [];
   for (const u of SAMPLE_USERS) {
-    if (db.rows("app_user").some((x) => x.email === u.email || x.username === u.username)) continue;
-    db.insert("app_user", { ...u, mobile_number: null, employee_id: null, default_branch_id: null, pages: ROLES[u.role].pages === "*" ? [] : [...ROLES[u.role].pages], is_active: true });
+    const users = db.rows("app_user");
+    if (users.some((x) => x.email === u.email)) continue;
+    // Someone who signed in earlier may already hold this username: the sample then gets another.
+    const username = users.some((x) => x.username === u.username) ? `${u.username}.sample` : u.username;
+    db.insert("app_user", { ...u, username, mobile_number: null, employee_id: null, default_branch_id: null, pages: ROLES[u.role].pages === "*" ? [] : [...ROLES[u.role].pages], is_active: true });
   }
   return SAMPLE_USERS.filter((u) => db.rows("app_user").some((x) => x.email === u.email && x.role === u.role && x.is_active));
 }
