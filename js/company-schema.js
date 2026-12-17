@@ -54,6 +54,13 @@ export const TICKET_STATUS = { OPEN: "Open", IN_PROGRESS: "In progress", WAITING
 export const TICKET_TONES = { OPEN: "is-live", IN_PROGRESS: "is-warn", WAITING: "is-warn", RESOLVED: "is-done", CLOSED: "is-done" };
 export const TICKET_DONE = ["RESOLVED", "CLOSED"];
 
+// One sample user per role, for trying the portal while it keeps its data in
+// the browser. The login page lists them; they are never added with Supabase.
+export const SAMPLE_USERS = [
+  ["ADMIN", "Admin", "admin"], ["TRIP_MANAGER", "Trip Manager", "trips"], ["CAPTAIN_MANAGER", "Captain Manager", "captains"],
+  ["ACCOUNTANT", "Finance", "finance"], ["CUSTOMER_EXECUTIVE", "Customer Executive", "care"], ["FLEET_MANAGER", "Fleet Manager", "fleet"],
+].map(([role, full_name, username]) => ({ role, full_name, username, email: `${username}@globeexpress.test` }));
+
 const VEHICLE_TYPES = { TRUCK: "Truck", TRAILER: "Tractor-trailer", CONTAINER: "Container carrier", MINI_TRUCK: "Mini truck", TEMPO: "Tempo", VAN: "Van" };
 
 export const TABLES = {

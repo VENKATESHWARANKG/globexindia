@@ -11,7 +11,7 @@
 //
 // The Supabase calls are commented out for now (see supabase-client.js), so
 // only the browser backend runs.
-import { TABLES, ROLES, FINANCE_PAGES, TICKET_CATEGORIES, TICKET_DONE } from "./company-schema.js";
+import { TABLES, ROLES, FINANCE_PAGES, TICKET_CATEGORIES, TICKET_DONE, SAMPLE_USERS } from "./company-schema.js";
 import { ONLINE } from "./supabase-client.js";
 // import { ONLINE, client, run, allRows } from "./supabase-client.js";
 
@@ -144,6 +144,19 @@ export const session = {
 //   }
 //   return user;
 // }
+
+/**
+ * Adds the sample users (one per role) that are not there yet and returns the
+ * ones that can sign in. Browser storage only: with Supabase it returns none.
+ */
+export function sampleUsers() {
+  if (ONLINE) return [];
+  for (const u of SAMPLE_USERS) {
+    if (db.rows("app_user").some((x) => x.email === u.email || x.username === u.username)) continue;
+    db.insert("app_user", { ...u, mobile_number: null, employee_id: null, default_branch_id: null, pages: ROLES[u.role].pages === "*" ? [] : [...ROLES[u.role].pages], is_active: true });
+  }
+  return SAMPLE_USERS.filter((u) => db.rows("app_user").some((x) => x.email === u.email && x.role === u.role && x.is_active));
+}
 
 /** Table names a user may open. */
 export function pagesFor(user) {

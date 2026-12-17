@@ -46,9 +46,10 @@
       </div>
       <p class="tk-msg" id="login-msg" role="status" aria-live="polite"></p>
       <button class="btn btn-accent btn-block" type="submit" style="min-height:50px">Sign in</button>
-      <div class="co-hint" data-first-user hidden>
-        <b>No users yet</b>
-        The first email to sign in becomes the admin (any password of 8 or more characters). Everything you add is kept in this browser until you clear it.
+      <div class="co-hint" id="sample-logins" hidden>
+        <b>Sample logins</b>
+        Choose a role to fill in its email, then sign in. Any password of 8 or more characters works. Everything you add is kept in this browser until you clear it.
+        <ul class="co-samples" id="sample-list"></ul>
       </div>
       <p class="tk-alt">Truck owner or driver? <a href="../trucker/login/">Truck Captain login</a></p>
     </form>

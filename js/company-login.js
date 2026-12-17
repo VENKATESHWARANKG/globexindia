@@ -1,7 +1,8 @@
 // Company login. The email must belong to an active user on the Users page.
 // With Supabase set up, the password is checked by Supabase Auth. In the
 // browser it is only checked for length and never stored.
-import { session, db, ONLINE } from "./company-store.js";
+import { session, db, sampleUsers, ONLINE } from "./company-store.js";
+import { ROLES } from "./company-schema.js";
 
 const form = document.getElementById("login-form");
 const msg = document.getElementById("login-msg");
@@ -71,7 +72,29 @@ form.addEventListener("submit", async (event) => {
 });
 
 await db.ready().catch(() => {});
-// Nothing is set up in this browser session yet: say how the first user is made.
-if (!ONLINE && db.rows("app_user").length === 0) document.querySelector("[data-first-user]").hidden = false;
+// While the data is kept in this browser, list one sample login per role.
+// Choosing one fills in its email; the password is typed as usual.
+const samples = sampleUsers();
+if (samples.length) {
+  const list = document.getElementById("sample-list");
+  for (const u of samples) {
+    const pick = document.createElement("button");
+    pick.type = "button";
+    pick.className = "tk-link";
+    pick.textContent = u.email;
+    pick.addEventListener("click", () => {
+      form.elements.email.value = u.email;
+      mark(form.elements.email, "");
+      msg.textContent = "";
+      form.elements.password.focus();
+    });
+    const item = document.createElement("li");
+    const role = document.createElement("span");
+    role.textContent = ROLES[u.role].label;
+    item.append(role, pick);
+    list.append(item);
+  }
+  document.getElementById("sample-logins").hidden = false;
+}
 if (session.get()) location.replace("dashboard/");
 else document.body.classList.remove("tk-wait");

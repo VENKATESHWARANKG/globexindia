@@ -109,3 +109,9 @@
 /* While a change is being written to the database. */
 body.is-saving { cursor: progress; }
 body.is-saving .co-row-btn, body.is-saving .co-table button { pointer-events: none; opacity: 0.6; }
+
+/* Sample logins on the company login page */
+.co-samples { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.co-samples li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.co-samples span { font-weight: 600; color: #3a4656; }
+.co-samples .tk-link { font-weight: 500; overflow-wrap: anywhere; text-align: right; }
