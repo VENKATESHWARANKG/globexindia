@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/trucker.css">
-  <link rel="stylesheet" href="../css/company.css">
+  <link rel="stylesheet" href="../css/company.css?v=20261217">
   <title>Company login | GlobeExpress</title>
 </head>
 <body class="tk-body tk-wait">
@@ -36,6 +36,11 @@
     <form class="tk-card" id="login-form" novalidate aria-labelledby="login-title">
       <h2 id="login-title">Company login</h2>
       <p class="tk-lead" style="margin-bottom:18px">For GlobeExpress staff. Sign in to manage trips, fleet and customers.</p>
+      <div class="co-hint co-sample-box" id="sample-logins" hidden>
+        <b>Sample logins</b>
+        Choose one to fill in the form, then press Sign in.
+        <ul class="co-samples" id="sample-list"></ul>
+      </div>
       <div class="tk-field">
         <label for="email">Work email</label>
         <input id="email" name="email" type="email" autocomplete="username" maxlength="150" required>
@@ -46,15 +51,10 @@
       </div>
       <p class="tk-msg" id="login-msg" role="status" aria-live="polite"></p>
       <button class="btn btn-accent btn-block" type="submit" style="min-height:50px">Sign in</button>
-      <div class="co-hint" id="sample-logins" hidden>
-        <b>Sample logins</b>
-        Choose a role to fill in its email, then sign in. Any password of 8 or more characters works. Everything you add is kept in this browser until you clear it.
-        <ul class="co-samples" id="sample-list"></ul>
-      </div>
       <p class="tk-alt">Truck owner or driver? <a href="../trucker/login/">Truck Captain login</a></p>
     </form>
   </main>
 
-  <script type="module" src="../js/company-login.js"></script>
+  <script type="module" src="../js/company-login.js?v=20261217"></script>
 </body>
 </html>

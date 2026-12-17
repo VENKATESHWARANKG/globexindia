@@ -73,7 +73,8 @@ form.addEventListener("submit", async (event) => {
 
 await db.ready().catch(() => {});
 // While the data is kept in this browser, list one sample login per role.
-// Choosing one fills in its email; the password is typed as usual.
+// Choosing one fills in the form. The browser does not check the password
+// beyond its length, so any sample value will do.
 const samples = sampleUsers();
 if (samples.length) {
   const list = document.getElementById("sample-list");
@@ -84,9 +85,13 @@ if (samples.length) {
     pick.textContent = u.email;
     pick.addEventListener("click", () => {
       form.elements.email.value = u.email;
+      form.elements.password.value = "globeexpress";
       mark(form.elements.email, "");
+      mark(form.elements.password, "");
       msg.textContent = "";
-      form.elements.password.focus();
+      for (const other of list.querySelectorAll("button")) other.removeAttribute("aria-pressed");
+      pick.setAttribute("aria-pressed", "true");
+      form.querySelector('[type="submit"]').focus();
     });
     const item = document.createElement("li");
     const role = document.createElement("span");
