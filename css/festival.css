@@ -1,0 +1,86 @@
+/* Festival themes. Loaded by js/festival.js only while a festival is on; the
+   two theme colours arrive as --fest-a and --fest-b on the page. */
+.fest-line, html[data-festival] .scroll-bar { background: linear-gradient(90deg, var(--fest-a), var(--fest-b), var(--fest-a)); }
+.fest-line { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 4px; pointer-events: none; background-size: 200% 100%; animation: fest-slide 6s linear infinite; }
+@keyframes fest-slide { to { background-position: 200% 0; } }
+
+/* Brand mark and small accents take the festival colour. */
+html[data-festival] .brand-mark { color: var(--fest-a); }
+html[data-festival] .tk-header { border-bottom: 3px solid var(--fest-a); }
+html[data-festival] .tk-card { border-top-color: var(--fest-a); }
+html[data-festival] .tk-side a[aria-current="page"] { box-shadow: inset 4px 0 0 var(--fest-a); }
+html[data-festival] .tk-hello h1::after, html[data-festival] .tk-card h2::after { content: ""; display: block; width: 56px; height: 4px; margin-top: 10px; background: linear-gradient(90deg, var(--fest-a), var(--fest-b)); }
+
+/* Greeting card, bottom left */
+.fest-note {
+  position: fixed; left: 20px; bottom: 20px; z-index: 45; display: flex; align-items: flex-start; gap: 12px; max-width: min(340px, calc(100vw - 96px));
+  padding: 14px 14px 14px 18px; background: #fff; color: #0f1b2d; border-left: 5px solid var(--fest-a); border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(10, 17, 28, .22); font: 400 .86rem/1.35 "Inter", "DM Sans", system-ui, sans-serif;
+  animation: fest-note-in .6s cubic-bezier(.2, .8, .2, 1) .8s both;
+}
+.fest-note b { display: block; font-size: 1.05rem; font-weight: 600; margin-bottom: 2px; background: linear-gradient(90deg, var(--fest-a), var(--fest-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fest-note span { color: #46536a; }
+.fest-note button { flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #eef0f4; color: #0f1b2d; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.fest-note button:hover { background: #dfe3ea; }
+@keyframes fest-note-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+.fest-note.is-ending { opacity: 0; transition: opacity .5s; }
+
+/* The 30-second show (js/festival-effects.js). One layer over the page that ignores clicks. */
+.fest-sky { position: fixed; inset: 0; z-index: 44; overflow: hidden; pointer-events: none; transition: opacity 1.5s; }
+.fest-sky.is-ending { opacity: 0; }
+.fest-sky i { font-style: normal; line-height: 1; }
+
+/* Things drifting down */
+.fest-bit { position: absolute; top: -40px; opacity: .8; text-shadow: 0 0 4px rgba(15, 27, 45, .45); animation: fest-fall linear infinite; will-change: transform; }
+@keyframes fest-fall {
+  0% { transform: translate3d(0, -40px, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--sway, 20px), 52vh, 0) rotate(160deg); }
+  100% { transform: translate3d(0, 108vh, 0) rotate(320deg); }
+}
+
+/* Crackers */
+.fest-rocket { position: absolute; width: 3px; height: 26px; margin-left: -1px; border-radius: 3px; background: linear-gradient(currentColor, transparent); }
+.fest-spark { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px 3px currentColor, 0 0 2px 1px rgba(15, 27, 45, .35); }
+.fest-diyas { position: absolute; inset: auto 0 6px 0; display: flex; justify-content: space-around; font-size: 30px; }
+.fest-diyas i { animation: fest-flicker 1.2s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(255, 179, 0, .9)); }
+@keyframes fest-flicker { 50% { transform: scale(1.08) translateY(-2px); filter: drop-shadow(0 0 18px rgba(255, 179, 0, 1)); } }
+
+/* Santa's sleigh: reindeer in front, flying right to left, three passes in the 30 seconds */
+.fest-santa { position: absolute; top: 14vh; left: 100%; display: flex; align-items: flex-end; gap: 2px; white-space: nowrap; font-size: clamp(30px, 4.4vw, 54px); animation: fest-sleigh 10s linear infinite; filter: drop-shadow(0 6px 10px rgba(10, 17, 28, .35)); }
+.fest-santa-team { letter-spacing: -.12em; animation: fest-gallop .5s ease-in-out infinite alternate; }
+.fest-santa-sled { position: relative; margin-left: .15em; font-size: 1.15em; animation: fest-gallop .5s ease-in-out .25s infinite alternate; }
+.fest-santa-rider { position: absolute; left: .12em; bottom: .42em; font-size: .78em; }
+.fest-santa-sack { position: absolute; right: -.05em; bottom: .5em; font-size: .5em; }
+.fest-santa-call { position: absolute; right: 0; top: -1.5em; padding: 4px 10px; border-radius: 12px 12px 12px 2px; background: #fff; color: #d62839; font: 700 14px/1.2 "Inter", "DM Sans", system-ui, sans-serif; box-shadow: 0 6px 16px rgba(10, 17, 28, .25); animation: fest-call 10s linear infinite; }
+@keyframes fest-sleigh {
+  0% { transform: translate3d(0, 0, 0) rotate(-3deg); }
+  50% { transform: translate3d(calc(-50vw - 50%), -7vh, 0) rotate(2deg); }
+  100% { transform: translate3d(calc(-100vw - 100%), 3vh, 0) rotate(-3deg); }
+}
+@keyframes fest-gallop { to { transform: translateY(-5px) rotate(-3deg); } }
+@keyframes fest-call { 0%, 22% { opacity: 0; } 30%, 62% { opacity: 1; } 70%, 100% { opacity: 0; } }
+.fest-gift { position: fixed; font-size: 20px; }
+
+/* Ugadi and Pongal: a toran of mango leaves and marigolds across the top */
+.fest-toran { position: absolute; inset: 0 0 auto 0; display: flex; justify-content: space-around; align-items: flex-start; border-top: 4px solid #8a5a2b; }
+.fest-leaf { width: 13px; height: 32px; background: linear-gradient(90deg, #2f8f3d 48%, #1f6b2c 52%); border-radius: 3px 3px 50% 50% / 3px 3px 100% 100%; transform-origin: top center; animation: fest-sway 2.4s ease-in-out infinite alternate; box-shadow: 0 3px 6px rgba(10, 17, 28, .25); }
+.fest-marigold { width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; background: radial-gradient(circle, #ffd43b 0 30%, #f59f00 32% 62%, #e8590c 64%); transform-origin: top center; animation: fest-sway 2.4s ease-in-out infinite alternate; box-shadow: 0 3px 6px rgba(10, 17, 28, .25); }
+@keyframes fest-sway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+
+/* Halloween */
+.fest-bat { position: absolute; left: 0; animation: fest-flap .28s ease-in-out infinite alternate; }
+@keyframes fest-flap { to { scale: 1 .55; } }
+.fest-ghost { position: absolute; bottom: 4%; font-size: 34px; }
+.fest-pumpkin { position: absolute; bottom: 14px; font-size: 44px; animation: fest-flicker 1.6s ease-in-out infinite; filter: drop-shadow(0 0 14px rgba(255, 117, 24, .9)); }
+
+/* Holi */
+.fest-splash { position: absolute; border-radius: 50%; background: radial-gradient(circle, currentColor 0 22%, transparent 68%); filter: blur(2px); }
+
+@media (max-width: 640px) {
+  .fest-pumpkin { font-size: 32px; }
+  .fest-note { left: 12px; bottom: 12px; padding: 12px 12px 12px 14px; font-size: .82rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fest-line, .fest-note { animation: none; }
+}

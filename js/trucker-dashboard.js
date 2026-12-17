@@ -1,6 +1,7 @@
 import { api, guard, go, reveal, pageError, formatMobile, dayOffset, VEHICLE_TYPES, EXPENSE_TYPES, DOC_TYPES } from "./trucker-api.js";
 import { validate, wire, truckValues, setMsg } from "./trucker-forms.js";
 import { initTickets } from "./ticket-ui.js";
+import { countUp } from "./motion.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, className) => {
@@ -115,6 +116,7 @@ function renderOverview() {
   $("stat-done").textContent = done.length;
   $("stat-km").textContent = number.format(sum(done, "distance_km"));
   $("stat-earn").textContent = rupees.format(sum(done, "freight"));
+  countUp($("view-overview"));
 
   $("active-trips").replaceChildren(
     active.length === 0

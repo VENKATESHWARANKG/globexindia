@@ -99,7 +99,13 @@ if ("IntersectionObserver" in window && !reduceMotion) {
   revealItems.forEach((item) => item.classList.add("is-visible"));
 }
 
-// Scroll-driven motion: header hide/show, hero and photo parallax, the steps progress line.
+// The ticker loops without a jump because its items are repeated once.
+const tickerTrack = document.querySelector("#ticker .ticker-track");
+if (tickerTrack) tickerTrack.append(...[...tickerTrack.children].map((item) => item.cloneNode(true)));
+
+// Scroll-driven motion: page progress bar, header hide/show, hero and photo parallax, the steps progress line.
+const scrollBar = document.getElementById("scroll-bar");
+const toTop = document.getElementById("to-top");
 const heroMedia = document.getElementById("hero-media");
 const parallaxItems = [...document.querySelectorAll("[data-parallax]")];
 const stepsLine = document.getElementById("steps-line");
@@ -113,6 +119,11 @@ const onFrame = () => {
   ticking = false;
   const y = window.scrollY;
   const vh = window.innerHeight;
+
+  // Thin bar across the top shows how far down the page you are; the back-to-top button comes in after the hero.
+  const room = document.documentElement.scrollHeight - vh;
+  if (scrollBar) scrollBar.style.setProperty("--sp", room > 0 ? Math.min(1, y / room).toFixed(4) : 0);
+  if (toTop) toTop.classList.toggle("is-on", y > vh * 0.9);
 
   // Header slides away on the way down and returns on the way up.
   const menuOpen = nav.classList.contains("is-open");

@@ -4,6 +4,7 @@ import { validate, wire, setMsg } from "./trucker-forms.js";
 import { VEHICLE_TYPES } from "./trucker-api.js";
 import { dayOffset } from "./company-store.js";
 import { initTickets } from "./ticket-ui.js";
+import { countUp } from "./motion.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, className) => {
@@ -57,6 +58,7 @@ async function renderBookings() {
   $("stat-moving").textContent = trips.filter((t) => ["LOADING", "IN_TRANSIT", "UNLOADING"].includes(t.status)).length;
   $("stat-done").textContent = trips.filter((t) => t.status === "DELIVERED").length;
   $("count-open").textContent = open.length || "";
+  countUp($("view-bookings"));
 
   const box = $("bookings");
   if (trips.length === 0) {

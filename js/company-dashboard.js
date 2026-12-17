@@ -4,6 +4,7 @@ import { TABLES, GROUPS, FORMATS, UPPER_FORMATS, ROLES, FINANCE_PAGES, TICKET_DO
 import { renderFinance, financeTiles, resetFinance } from "./company-finance.js";
 import { db, session, dayOffset, pagesFor, visibleRows, bookTrip, setTripStatus, nextStatus, stampTicket, ONLINE } from "./company-store.js";
 import { cleanVehicleNumber } from "./trucker-api.js";
+import { countUp } from "./motion.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, className) => {
@@ -239,6 +240,7 @@ function renderDashboard() {
   if (!can("vehicle")) {
     if (stats.children.length === 0 && panels.length === 0) panels.push(el("p", "No pages have been given to you yet. Ask an admin for access.", "tk-empty"));
     view.replaceChildren(head, stats, ...panels);
+    countUp(stats);
     return;
   }
 
@@ -290,6 +292,7 @@ function renderDashboard() {
   const two = el("div", null, "co-two");
   two.append(duePanel, fleetPanel);
   view.replaceChildren(head, stats, ...panels, two);
+  countUp(stats);
 }
 
 // ------------------------------------------------------- Generic list screen

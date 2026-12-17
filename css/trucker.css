@@ -228,3 +228,25 @@
 .tk-ticket p { margin: 0; font-size: .92rem; white-space: pre-line; overflow-wrap: anywhere; }
 .tk-ticket-reply { background: var(--tint); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 14px; display: grid; gap: 4px; }
 .tk-ticket-reply b { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: #3a4656; }
+
+/* Motion: pages come in softly, tiles and cards lift on hover. styles.css turns
+   all of it off for people who ask for reduced motion. */
+@keyframes tk-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes tk-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+.tk-card { animation: tk-in .55s cubic-bezier(.2, .8, .2, 1) both; }
+.tk-view > * { animation: tk-in .45s cubic-bezier(.2, .8, .2, 1) both; }
+.tk-view > :nth-child(2) { animation-delay: .06s; }
+.tk-view > :nth-child(3) { animation-delay: .12s; }
+.tk-view > :nth-child(n+4) { animation-delay: .18s; }
+.tk-stat, .tk-load, .tk-truck, .cu-trip, .tk-ticket { animation: tk-pop .4s ease both; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.tk-stat:nth-child(2), .tk-load:nth-child(2), .cu-trip:nth-child(2), .tk-ticket:nth-child(2) { animation-delay: .05s; }
+.tk-stat:nth-child(3), .tk-load:nth-child(3), .cu-trip:nth-child(3), .tk-ticket:nth-child(3) { animation-delay: .1s; }
+.tk-stat:nth-child(4), .tk-load:nth-child(4), .cu-trip:nth-child(4), .tk-ticket:nth-child(4) { animation-delay: .15s; }
+.tk-stat:nth-child(n+5), .tk-load:nth-child(n+5), .cu-trip:nth-child(n+5), .tk-ticket:nth-child(n+5) { animation-delay: .2s; }
+.tk-stat:hover, .tk-load:hover, .tk-truck:hover, .cu-trip:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(10, 17, 28, .1); border-color: transparent; }
+.tk-side a { transition: background-color .2s, color .2s, padding-left .2s; }
+.tk-side a:hover:not([aria-current="page"]) { padding-left: 18px; }
+.tk-table tbody tr { transition: background-color .15s; }
+.tk-table tbody tr:hover { background: var(--tint); }
+.tk-msg.is-ok, .tk-msg.is-error { animation: tk-in .3s ease both; }
+.tk-count { animation: tk-pop .3s ease both; }
